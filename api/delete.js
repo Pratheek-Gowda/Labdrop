@@ -1,38 +1,37 @@
-import { S3Client, GetObjectCommand, DeleteObjectsCommand } from "@aws-sdk/client-s3";
+import { createClient } from "@supabase/supabase-js";
 
-const s3 = new S3Client({
-  region: "auto",
-  endpoint: `https://${process.env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
-  credentials: {
-    accessKeyId: process.env.R2_ACCESS_KEY_ID,
-    secretAccessKey: process.env.R2_SECRET_ACCESS_KEY,
-  },
-});
+const supabase = createClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL,
+  process.env.SUPABASE_SERVICE_ROLE_KEY
+);
 
-const BUCKET = process.env.R2_BUCKET_NAME;
+const BUCKET = process.env.SUPABASE_STORAGE_BUCKET || "labdrop-files";
 
 export default async function handler(req, res) {
-  if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
-
   try {
-    const code = String(req.body.code || "").trim().toLowerCase();
-    if (!code) return res.status(400).json({ error: "Missing code" });
+    const { code } = req.body || {};
+    if (!code) return res.status(400).json({ error: "Missing drop code." });
 
-    let objects = [{ Key: `drops/${code}/_meta.json` }];
-    try {
-      const obj = await s3.send(
-        new GetObjectCommand({ Bucket: BUCKET, Key: `drops/${code}/_meta.json` })
-      );
-      const meta = JSON.parse(await obj.Body.transformToString());
-      for (const f of meta.files || []) objects.push({ Key: f.key });
-    } catch {
-      return res.status(200).json({ deleted: true });
+    const folder = `drops/${code}`;
+    const { data: files, error: listErr } = await supabase.storage
+      .from(BUCKET)
+      .list(folder);
+
+    if (listErr) throw listErr;
+
+    const paths = (files || []).map((f) => `${folder}/${f.name}`);
+    if (paths.length > 0) {
+      const { error: delErr } = await supabase.storage
+        .from(BUCKET)
+        .remove(paths);
+      if (delErr) throw delErr;
     }
 
-    await s3.send(new DeleteObjectsCommand({ Bucket: BUCKET, Delete: { Objects: objects } }));
-    res.status(200).json({ deleted: true });
+    return res.status(200).json({ deleted: paths });
   } catch (err) {
     console.error(err);
-    res.status(500).json({ error: "Delete failed." });
+    return res.status(500).json({
+      error: "Could not delete drop. Check Supabase env vars in Vercel.",
+    });
   }
 }
