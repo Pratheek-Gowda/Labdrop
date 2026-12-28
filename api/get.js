@@ -8,26 +8,6 @@ const supabase = createClient(
 
 const BUCKET = process.env.SUPABASE_STORAGE_BUCKET || "labdrop-files";
 
-async function deleteDrop(code, files) {
-  const folder = `drops/${code}`;
-  const paths = [`${folder}/_meta.json`];
-
-  for (const f of files || []) {
-    if (f.path) paths.push(f.path);
-    else if (f.key) paths.push(f.key);
-  }
-
-  const { data: listed } = await supabase.storage.from(BUCKET).list(folder);
-  for (const item of listed || []) {
-    paths.push(`${folder}/${item.name}`);
-  }
-
-  const uniquePaths = [...new Set(paths)];
-  if (uniquePaths.length > 0) {
-    await supabase.storage.from(BUCKET).remove(uniquePaths);
-  }
-}
-
 export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
 
@@ -42,15 +22,10 @@ export default async function handler(req, res) {
       .download(metaPath);
 
     if (metaErr || !blob) {
-      return res.status(404).json({ error: "PIN expired, not found, or already downloaded." });
+      return res.status(404).json({ error: "Drop not found or already deleted." });
     }
 
     const meta = JSON.parse(await blob.text());
-
-    if (meta.expiresAt && Date.now() > meta.expiresAt) {
-      await deleteDrop(code, meta.files);
-      return res.status(410).json({ error: "This drop has expired and was deleted." });
-    }
 
     if (meta.passwordHash) {
       if (!password) return res.status(401).json({ requiresPassword: true, error: "Password required." });
@@ -63,21 +38,17 @@ export default async function handler(req, res) {
       const filePath = f.path || f.key;
       const { data: signed, error: signErr } = await supabase.storage
         .from(BUCKET)
-        .createSignedUrl(filePath, 120, { download: f.name || true });
+        .createSignedUrl(filePath, 300, { download: f.name || true });
 
       if (signErr) throw signErr;
       files.push({ ...f, downloadUrl: signed.signedUrl });
     }
 
-    if (!meta.keepFile) {
-      // Optional: delete after response on client, or leave until delete route is called
-    }
-
     return res.status(200).json({
       code: meta.code,
       text: meta.text,
-      keepFile: meta.keepFile,
-      expiresAt: meta.expiresAt,
+      keepFile: Boolean(meta.keepFile),
+      expiresAt: null,
       files,
     });
   } catch (err) {
