@@ -50,13 +50,17 @@ export default async function handler(req, res) {
       });
     }
 
+    const createdAt = Date.now();
+    const expiresAt = createdAt + 15 * 60 * 1000;
+
     const metaPayload = JSON.stringify({
       code,
       text: body.text || "",
       keepFile: Boolean(body.keepFile),
       hasPassword: Boolean(body.password),
       files: uploadFiles.map((u) => ({ name: u.name, type: u.type, path: u.path })),
-      createdAt: Date.now(),
+      createdAt,
+      expiresAt,
     });
 
     const { error: metaErr } = await supabase.storage
@@ -68,7 +72,7 @@ export default async function handler(req, res) {
 
     if (metaErr) throw metaErr;
 
-    return res.status(200).json({ code, uploadFiles });
+    return res.status(200).json({ code, createdAt, expiresAt, uploadFiles });
   } catch (err) {
     console.error(err);
     return res.status(500).json({
