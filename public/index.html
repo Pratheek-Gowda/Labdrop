@@ -3,130 +3,233 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LabDrop — Instant Ad-Free File Drop</title>
+  <title>LabDrop — Persistent Ad-Free File Drop</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <script>
     tailwind.config = { darkMode: "class" };
   </script>
+  <style>
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes pulseGlow {
+      0%, 100% { opacity: 0.35; }
+      50% { opacity: 0.65; }
+    }
+    .anim-enter { animation: fadeSlideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    .glow-orb { animation: pulseGlow 6s ease-in-out infinite; }
+    .glass-card {
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+  </style>
 </head>
-<body class="bg-slate-100 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors">
-  <div class="max-w-4xl mx-auto px-4 py-6">
-    <header class="flex items-center justify-between mb-6">
-      <a href="/" class="flex items-center gap-2 font-bold text-xl tracking-tight">
-        <span class="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center text-sm">LD</span>
-        <span>LabDrop</span>
+<body class="relative overflow-x-hidden bg-slate-50 text-slate-900 dark:bg-[#070b14] dark:text-slate-100 min-h-screen transition-colors duration-300 selection:bg-blue-500/30">
+  <!-- Ambient Background -->
+  <div class="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+    <div class="glow-orb absolute -top-32 left-1/4 h-80 w-80 rounded-full bg-blue-600/20 blur-3xl"></div>
+    <div class="glow-orb absolute bottom-0 right-1/5 h-96 w-96 rounded-full bg-cyan-500/15 blur-3xl"></div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastWrap" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <div class="max-w-5xl mx-auto px-4 py-7">
+    <!-- Header -->
+    <header class="flex items-center justify-between mb-8 anim-enter">
+      <a href="/" class="group flex items-center gap-3">
+        <span class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-cyan-500 text-white font-bold flex items-center justify-center shadow-lg shadow-blue-600/25 transition-transform duration-200 group-hover:scale-105">
+          LD
+        </span>
+        <div>
+          <div class="font-bold text-lg tracking-tight leading-none">LabDrop</div>
+          <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Supabase Storage • No Auto-Expiry</div>
+        </div>
       </a>
-      <button id="themeToggle" class="px-3 py-1.5 rounded-lg text-sm font-medium bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
-        ☀️ Light
-      </button>
+      <div class="flex items-center gap-2">
+        <span class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+          Persistent Until Deleted
+        </span>
+        <button id="themeToggle" class="px-3.5 py-1.5 rounded-xl text-xs font-medium bg-white/80 dark:bg-slate-900/80 border border-slate-200/80 dark:border-slate-800 hover:border-blue-500/50 transition">
+          ☀️ Light
+        </button>
+      </div>
     </header>
 
-    <main id="homeView" class="grid md:grid-cols-2 gap-5">
-      <section class="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm border border-slate-200 dark:border-slate-800">
-        <h2 class="font-semibold text-lg mb-3">Send Files or Text</h2>
-        <label id="dropzone" class="flex flex-col items-center justify-center border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-xl p-6 cursor-pointer hover:border-blue-500 transition text-center">
+    <!-- HOME VIEW -->
+    <main id="homeView" class="grid lg:grid-cols-12 gap-6 anim-enter">
+      <!-- Send Panel -->
+      <section class="lg:col-span-7 glass-card bg-white/85 dark:bg-slate-900/75 rounded-2xl p-6 border border-slate-200/80 dark:border-slate-800/90 shadow-xl shadow-slate-900/5">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h1 class="font-semibold text-xl tracking-tight">Send Files or Text</h1>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Stored in Supabase until you choose to delete.</p>
+          </div>
+          <span class="text-xs px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300">Max 50 MB</span>
+        </div>
+
+        <label id="dropzone" class="group flex flex-col items-center justify-center border-2 border-dashed border-slate-300 dark:border-slate-700/90 rounded-2xl p-7 cursor-pointer hover:border-blue-500 hover:bg-blue-500/5 transition-all duration-200 text-center">
           <input id="fileInput" type="file" multiple class="hidden" />
-          <p class="font-medium text-sm">Click to browse, drag & drop, or press <kbd class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-xs">Ctrl+V</kbd></p>
-          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">PDF, images, docs, zips • Max 50 MB total • No .exe/.bat/.sh</p>
+          <div class="w-11 h-11 rounded-xl bg-blue-500/10 text-blue-500 flex items-center justify-center text-xl mb-2.5 transition-transform duration-200 group-hover:-translate-y-0.5">
+            ☁️
+          </div>
+          <p class="font-medium text-sm">Click to browse, drag &amp; drop, or press <kbd class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-xs">Ctrl+V</kbd></p>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">PDF, images, docs, zips • No .exe/.bat/.sh/.cmd/.msi/.vbs</p>
         </label>
-        <div class="mt-3">
-          <div class="flex justify-between text-xs text-slate-500 dark:text-slate-400 mb-1">
+
+        <!-- Quota Meter -->
+        <div class="mt-4">
+          <div class="flex justify-between text-xs text-slate-500 dark:text-slate-400 mb-1.5">
             <span>Selected files</span>
             <span id="quotaText">0.0 / 50 MB used</span>
           </div>
-          <div class="w-full h-1.5 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
-            <div id="quotaBar" class="h-full bg-blue-600 transition-all" style="width: 0%"></div>
-          </div>
-        </div>
-        <ul id="selectedList" class="mt-3 space-y-1.5 text-sm"></ul>
-        <textarea id="textInput" rows="3" placeholder="Optional: paste a link, command, or code snippet..." class="mt-3 w-full rounded-xl p-3 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
-        <div class="mt-3 space-y-2 text-xs">
-          <label class="flex items-center gap-2 cursor-pointer">
-            <input id="keepToggle" type="checkbox" class="rounded accent-blue-600" />
-            <span>Keep file after download (otherwise deletes right after 1st download)</span>
-          </label>
-          <div class="grid grid-cols-2 gap-2">
-            <input id="customCode" type="text" placeholder="Custom word (opt)" class="rounded-lg px-2.5 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500" />
-            <input id="passwordInput" type="password" placeholder="Password lock (opt)" class="rounded-lg px-2.5 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500" />
-          </div>
-        </div>
-        <p id="sendError" class="hidden mt-3 text-xs text-red-500 font-medium"></p>
-        <div id="progressWrap" class="hidden mt-3">
           <div class="w-full h-2 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
-            <div id="progressBar" class="h-full bg-blue-600 transition-all" style="width: 0%"></div>
+            <div id="quotaBar" class="h-full bg-gradient-to-r from-blue-600 to-cyan-500 transition-all duration-300" style="width: 0%"></div>
           </div>
-          <p id="progressText" class="text-xs text-slate-500 mt-1">Uploading...</p>
         </div>
-        <button id="uploadBtn" class="mt-4 w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm transition">
-          Upload & Get PIN
+
+        <ul id="selectedList" class="mt-3 space-y-2 text-sm"></ul>
+
+        <textarea id="textInput" rows="3" placeholder="Optional: paste a link, command, or code snippet..." class="mt-4 w-full rounded-xl p-3.5 text-sm bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/60 transition"></textarea>
+
+        <div class="mt-4 space-y-3 text-xs">
+          <label class="flex items-center gap-2.5 cursor-pointer p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800/80">
+            <input id="keepToggle" type="checkbox" checked class="rounded accent-blue-600 w-4 h-4" />
+            <span><strong>Keep for multiple downloads</strong> (recommended — stays until you click Delete)</span>
+          </label>
+          <div class="grid sm:grid-cols-2 gap-2.5">
+            <input id="customCode" type="text" placeholder="Custom word / PIN (optional)" class="rounded-xl px-3 py-2.5 bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/60" />
+            <input id="passwordInput" type="password" placeholder="Password lock (optional)" class="rounded-xl px-3 py-2.5 bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/60" />
+          </div>
+        </div>
+
+        <p id="sendError" class="hidden mt-3 text-xs text-rose-500 font-medium"></p>
+
+        <div id="progressWrap" class="hidden mt-4">
+          <div class="w-full h-2 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
+            <div id="progressBar" class="h-full bg-gradient-to-r from-blue-600 to-cyan-500 transition-all duration-200" style="width: 0%"></div>
+          </div>
+          <p id="progressText" class="text-xs text-slate-500 mt-1.5">Uploading...</p>
+        </div>
+
+        <button id="uploadBtn" class="mt-5 w-full py-3 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500 text-white font-semibold text-sm shadow-lg shadow-blue-600/20 active:scale-[0.99] transition">
+          Upload &amp; Generate PIN
         </button>
       </section>
 
-      <section class="bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm border border-slate-200 dark:border-slate-800 flex flex-col justify-between">
+      <!-- Receive Panel -->
+      <section class="lg:col-span-5 glass-card bg-white/85 dark:bg-slate-900/75 rounded-2xl p-6 border border-slate-200/80 dark:border-slate-800/90 shadow-xl shadow-slate-900/5 flex flex-col justify-between">
         <div>
-          <h2 class="font-semibold text-lg mb-3">Receive a Drop</h2>
-          <p class="text-sm text-slate-500 dark:text-slate-400 mb-4">Enter the 4-digit PIN or custom word from the sending device.</p>
-          <input id="pinInput" type="text" placeholder="e.g. 4829" class="w-full text-center tracking-widest font-bold text-2xl rounded-xl py-3 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500" />
-          <p id="receiveError" class="hidden mt-3 text-xs text-red-500 font-medium text-center"></p>
-          <button id="openBtn" class="mt-4 w-full py-2.5 rounded-xl bg-slate-900 dark:bg-blue-600 hover:opacity-90 text-white font-semibold text-sm transition">
+          <h2 class="font-semibold text-xl tracking-tight mb-1">Receive a Drop</h2>
+          <p class="text-sm text-slate-500 dark:text-slate-400 mb-5">Enter the PIN or custom word from any device.</p>
+
+          <input id="pinInput" type="text" placeholder="e.g. 4829" class="w-full text-center tracking-[0.25em] font-bold text-2xl rounded-2xl py-4 bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/60 transition" />
+          <p id="receiveError" class="hidden mt-3 text-xs text-rose-500 font-medium text-center"></p>
+
+          <button id="openBtn" class="mt-4 w-full py-3 rounded-xl bg-slate-900 dark:bg-blue-600 hover:opacity-95 text-white font-semibold text-sm active:scale-[0.99] transition">
             Open Drop
           </button>
+
+          <!-- Recent Drops -->
+          <div id="recentWrap" class="hidden mt-6">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Recent drops on this device</span>
+              <button id="clearRecentBtn" class="text-[11px] text-slate-400 hover:text-rose-500 transition">Clear</button>
+            </div>
+            <div id="recentList" class="flex flex-wrap gap-1.5"></div>
+          </div>
         </div>
-        <div class="mt-6 pt-4 border-t border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400">
-          🔥 Default drops auto-delete after <strong>15 minutes</strong> or <strong>1st download</strong>. No login, no ads, ₹0 cost.
+
+        <div class="mt-7 pt-4 border-t border-slate-200/80 dark:border-slate-800/80 text-xs text-slate-500 dark:text-slate-400 space-y-1">
+          <p>🔒 <strong>No 15-minute timer:</strong> Files stay until you delete them.</p>
+          <p>🗑️ <strong>Manual control:</strong> Choose to keep or delete after each download.</p>
         </div>
       </section>
     </main>
 
-    <section id="readyView" class="hidden max-w-md mx-auto bg-white dark:bg-slate-900 rounded-2xl p-6 shadow-sm border border-slate-200 dark:border-slate-800 text-center">
-      <div class="w-12 h-12 mx-auto rounded-full bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-2xl mb-3">✓</div>
-      <h2 class="font-semibold text-lg">Ready to Receive!</h2>
-      <p id="readyTimer" class="text-xs text-slate-500 dark:text-slate-400 mt-1">Expires in 15 min</p>
-      <div class="my-4 p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
-        <p class="text-xs text-slate-500 mb-1">4-Digit PIN / Code</p>
+    <!-- READY VIEW -->
+    <section id="readyView" class="hidden max-w-md mx-auto glass-card bg-white/90 dark:bg-slate-900/80 rounded-2xl p-7 border border-slate-200 dark:border-slate-800 text-center shadow-xl anim-enter">
+      <div class="w-14 h-14 mx-auto rounded-full bg-emerald-500/15 text-emerald-500 flex items-center justify-center text-2xl mb-3">✓</div>
+      <h2 class="font-semibold text-xl">Ready to Receive!</h2>
+      <p class="text-xs text-emerald-600 dark:text-emerald-400 mt-1">Stored permanently in Supabase until deleted</p>
+
+      <div class="my-5 p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/90 border border-slate-200 dark:border-slate-800">
+        <p class="text-xs text-slate-500 mb-1">Drop PIN / Code</p>
         <div class="flex items-center justify-center gap-3">
           <span id="readyPin" class="text-4xl font-bold tracking-widest">----</span>
-          <button id="copyPinBtn" class="px-2.5 py-1 text-xs rounded-lg bg-blue-600 text-white">Copy</button>
+          <button id="copyPinBtn" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-blue-600 hover:bg-blue-500 text-white transition">Copy</button>
         </div>
       </div>
-      <div id="qrcode" class="flex justify-center my-4 bg-white p-3 rounded-xl inline-block"></div>
-      <div class="flex gap-2 mt-2">
-        <button id="copyLinkBtn" class="flex-1 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 text-sm font-medium">Copy Link</button>
-        <button id="readyDeleteBtn" class="flex-1 py-2 rounded-xl bg-red-600 text-white text-sm font-medium">Delete Now</button>
+
+      <div id="qrcode" class="flex justify-center my-4 bg-white p-3.5 rounded-2xl inline-block shadow-sm"></div>
+
+      <div class="flex gap-2.5 mt-3">
+        <button id="copyLinkBtn" class="flex-1 py-2.5 rounded-xl bg-slate-200/80 dark:bg-slate-800 hover:bg-slate-300/70 dark:hover:bg-slate-700 text-sm font-medium transition">Copy Link</button>
+        <button id="readyDeleteBtn" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-medium transition">Delete Now</button>
       </div>
-      <a href="/" class="block mt-4 text-xs text-blue-600 hover:underline">← Send another file</a>
+      <a href="/" class="inline-block mt-5 text-xs text-blue-500 hover:underline">← Send another file</a>
     </section>
 
-    <section id="downloadView" class="hidden max-w-2xl mx-auto bg-white dark:bg-slate-900 rounded-2xl p-6 shadow-sm border border-slate-200 dark:border-slate-800">
-      <div class="flex items-center justify-between mb-4">
+    <!-- DOWNLOAD VIEW -->
+    <section id="downloadView" class="hidden max-w-2xl mx-auto glass-card bg-white/90 dark:bg-slate-900/80 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-xl anim-enter">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
         <div>
-          <h2 class="font-semibold text-lg">Drop: <span id="dlCode" class="text-blue-600"></span></h2>
+          <h2 class="font-semibold text-xl">Drop: <span id="dlCode" class="text-blue-500"></span></h2>
           <p id="dlStatus" class="text-xs text-slate-500 dark:text-slate-400"></p>
         </div>
-        <button id="dlDeleteBtn" class="px-3 py-1.5 rounded-lg bg-red-600 text-white text-xs font-medium">Delete Now</button>
+        <button id="dlDeleteBtn" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold transition">
+          Delete Permanently
+        </button>
       </div>
+
+      <!-- Post-Download Keep/Delete Prompt -->
+      <div id="postDownloadBanner" class="hidden mb-4 p-4 rounded-xl bg-blue-500/10 border border-blue-500/30 flex flex-wrap items-center justify-between gap-3 anim-enter">
+        <div class="text-xs">
+          <p class="font-semibold text-blue-600 dark:text-blue-300">Download started — what should happen to this drop?</p>
+          <p class="text-slate-500 dark:text-slate-400">Keep it in Supabase for another device, or remove it now.</p>
+        </div>
+        <div class="flex gap-2">
+          <button id="keepDropBtn" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium transition">
+            Keep for Next Download
+          </button>
+          <button id="confirmDeleteBtn" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-medium transition">
+            Delete File
+          </button>
+        </div>
+      </div>
+
       <div id="passwordGate" class="hidden mb-4 p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
         <p class="text-sm font-medium mb-2">🔒 This drop is password protected</p>
         <div class="flex gap-2">
-          <input id="unlockPass" type="password" placeholder="Enter password" class="flex-1 rounded-lg px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700" />
-          <button id="unlockBtn" class="px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-medium">Unlock</button>
+          <input id="unlockPass" type="password" placeholder="Enter password" class="flex-1 rounded-xl px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700" />
+          <button id="unlockBtn" class="px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-medium">Unlock</button>
         </div>
-        <p id="unlockErr" class="hidden text-xs text-red-500 mt-2"></p>
+        <p id="unlockErr" class="hidden text-xs text-rose-500 mt-2"></p>
       </div>
+
       <div id="dlTextWrap" class="hidden mb-4">
-        <div class="flex justify-between items-center mb-1">
+        <div class="flex justify-between items-center mb-1.5">
           <span class="text-xs font-medium text-slate-500">Shared Text / Code</span>
-          <button id="copyTextBtn" class="text-xs text-blue-600 hover:underline">Copy Text</button>
+          <button id="copyTextBtn" class="text-xs text-blue-500 hover:underline">Copy Text</button>
         </div>
-        <pre id="dlText" class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm whitespace-pre-wrap break-words"></pre>
+        <pre id="dlText" class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm whitespace-pre-wrap break-words"></pre>
       </div>
+
       <div id="dlFilesWrap" class="space-y-2.5"></div>
-      <button id="downloadAllBtn" class="hidden mt-4 w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm">
+
+      <button id="downloadAllBtn" class="hidden mt-4 w-full py-3 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-600 text-white font-semibold text-sm transition">
         Download All Files
       </button>
-      <a href="/" class="block mt-5 text-center text-xs text-blue-600 hover:underline">← Back to LabDrop</a>
+      <a href="/" class="block mt-5 text-center text-xs text-blue-500 hover:underline">← Back to LabDrop</a>
     </section>
+  </div>
+
+  <!-- Lightbox Modal -->
+  <div id="lightbox" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" onclick="this.classList.add('hidden')">
+    <img id="lightboxImg" src="" alt="Preview" class="max-h-[88vh] max-w-[92vw] rounded-2xl shadow-2xl" />
   </div>
 
   <script>
@@ -134,13 +237,11 @@
     const BLOCKED = [".exe", ".bat", ".sh", ".cmd", ".msi", ".vbs"];
     let selectedFiles = [];
     let currentCode = "";
-    let currentKeepFile = false;
     let currentFiles = [];
-    let timerInterval = null;
 
     const $ = (id) => document.getElementById(id);
-    const fmtMB = (b) => (b / (1024 * 1024)).toFixed(1);
-    const iconFor = (name) => {
+    const fmtMB = (b) => ((Number(b) || 0) / (1024 * 1024)).toFixed(2);
+    const iconFor = (name = "") => {
       const n = name.toLowerCase();
       if (n.match(/\.(png|jpg|jpeg|gif|webp)$/)) return "🖼️";
       if (n.endsWith(".pdf")) return "📄";
@@ -148,6 +249,46 @@
       if (n.match(/\.(mp4|mov|webm)$/)) return "🎬";
       return "📎";
     };
+
+    function toast(msg, tone = "info") {
+      const colors = {
+        info: "bg-slate-900 text-white border-slate-700",
+        success: "bg-emerald-600 text-white border-emerald-500",
+        error: "bg-rose-600 text-white border-rose-500",
+      };
+      const el = document.createElement("div");
+      el.className = `px-4 py-2.5 rounded-xl text-xs font-medium border shadow-lg anim-enter ${colors[tone] || colors.info}`;
+      el.textContent = msg;
+      $("toastWrap").appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = "0";
+        el.style.transition = "opacity 0.25s ease";
+        setTimeout(() => el.remove(), 260);
+      }, 2400);
+    }
+
+    function saveRecent(code) {
+      if (!code) return;
+      const list = JSON.parse(localStorage.getItem("labdrop_recent") || "[]").filter((c) => c !== code);
+      list.unshift(code);
+      localStorage.setItem("labdrop_recent", JSON.stringify(list.slice(0, 6)));
+      renderRecent();
+    }
+
+    function renderRecent() {
+      const list = JSON.parse(localStorage.getItem("labdrop_recent") || "[]");
+      if (!list.length) return $("recentWrap").classList.add("hidden");
+      $("recentWrap").classList.remove("hidden");
+      $("recentList").innerHTML = list
+        .map((c) => `<button onclick="openDrop('${c}')" class="px-2.5 py-1 rounded-lg text-xs font-mono bg-slate-100 dark:bg-slate-800 hover:bg-blue-500/20 hover:text-blue-400 transition">${c}</button>`)
+        .join("");
+    }
+
+    $("clearRecentBtn").onclick = () => {
+      localStorage.removeItem("labdrop_recent");
+      renderRecent();
+    };
+    renderRecent();
 
     $("themeToggle").onclick = () => {
       const isDark = document.documentElement.classList.toggle("dark");
@@ -170,13 +311,13 @@
       const total = selectedFiles.reduce((s, f) => s + f.size, 0);
       $("quotaText").textContent = `${fmtMB(total)} / 50 MB used`;
       $("quotaBar").style.width = `${Math.min(100, (total / MAX_BYTES) * 100)}%`;
-      $("quotaBar").className = `h-full transition-all ${total > MAX_BYTES ? "bg-red-500" : "bg-blue-600"}`;
+      $("quotaBar").className = `h-full transition-all duration-300 ${total > MAX_BYTES ? "bg-rose-500" : "bg-gradient-to-r from-blue-600 to-cyan-500"}`;
       $("selectedList").innerHTML = selectedFiles
         .map(
           (f, i) => `
-          <li class="flex items-center justify-between px-3 py-1.5 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+          <li class="flex items-center justify-between px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 anim-enter">
             <span class="truncate pr-2">${iconFor(f.name)} ${f.name} <span class="text-xs text-slate-400">(${fmtMB(f.size)} MB)</span></span>
-            <button onclick="removeFile(${i})" class="text-xs text-red-500 hover:underline">Remove</button>
+            <button onclick="removeFile(${i})" class="text-xs text-rose-500 hover:underline">Remove</button>
           </li>`
         )
         .join("");
@@ -193,11 +334,11 @@
 
     $("fileInput").onchange = (e) => addFiles(e.target.files);
     const dz = $("dropzone");
-    dz.ondragover = (e) => { e.preventDefault(); dz.classList.add("border-blue-500"); };
-    dz.ondragleave = () => dz.classList.remove("border-blue-500");
-    dz.ondrop = (e) => { e.preventDefault(); dz.classList.remove("border-blue-500"); addFiles(e.dataTransfer.files); };
+    dz.ondragover = (e) => { e.preventDefault(); dz.classList.add("border-blue-500", "bg-blue-500/10"); };
+    dz.ondragleave = () => dz.classList.remove("border-blue-500", "bg-blue-500/10");
+    dz.ondrop = (e) => { e.preventDefault(); dz.classList.remove("border-blue-500", "bg-blue-500/10"); addFiles(e.dataTransfer.files); };
     window.addEventListener("paste", (e) => {
-      const files = [...e.clipboardData.files];
+      const files = [...(e.clipboardData?.files || [])];
       if (files.length) addFiles(files);
     });
 
@@ -228,19 +369,21 @@
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || "Upload failed");
 
-        for (let i = 0; i < data.uploadFiles.length; i++) {
-          const uf = data.uploadFiles[i];
-          $("progressText").textContent = `Uploading ${i + 1} / ${data.uploadFiles.length}: ${uf.name}`;
+        const uploadList = data.uploadFiles || [];
+        for (let i = 0; i < uploadList.length; i++) {
+          const uf = uploadList[i];
+          $("progressText").textContent = `Uploading ${i + 1} / ${uploadList.length}: ${uf.name}`;
           const putRes = await fetch(uf.uploadUrl, {
             method: "PUT",
             headers: { "Content-Type": uf.type || "application/octet-stream" },
             body: selectedFiles[i],
           });
           if (!putRes.ok) throw new Error(`Failed uploading ${uf.name}`);
-          $("progressBar").style.width = `${Math.round(((i + 1) / data.uploadFiles.length) * 100)}%`;
+          $("progressBar").style.width = `${Math.round(((i + 1) / uploadList.length) * 100)}%`;
         }
 
         currentCode = data.code;
+        saveRecent(data.code);
         $("homeView").classList.add("hidden");
         $("readyView").classList.remove("hidden");
         $("readyPin").textContent = data.code;
@@ -249,36 +392,27 @@
         $("qrcode").innerHTML = "";
         new QRCode($("qrcode"), { text: shareUrl, width: 150, height: 150 });
 
-        $("copyPinBtn").onclick = () => navigator.clipboard.writeText(data.code);
+        $("copyPinBtn").onclick = () => { navigator.clipboard.writeText(data.code); toast("PIN copied", "success"); };
         $("copyLinkBtn").onclick = () => {
           navigator.clipboard.writeText(shareUrl);
-          $("copyLinkBtn").textContent = "Copied!";
-          setTimeout(() => ($("copyLinkBtn").textContent = "Copy Link"), 1500);
+          toast("Share link copied", "success");
         };
         $("readyDeleteBtn").onclick = () => wipeDrop(data.code);
-
-        startTimer("readyTimer", data.expiresAt);
       } catch (err) {
         showErr("sendError", err.message);
+        toast(err.message, "error");
       } finally {
         $("uploadBtn").disabled = false;
         $("progressWrap").classList.add("hidden");
       }
     };
 
-    function startTimer(elId, expiresAt) {
-      if (timerInterval) clearInterval(timerInterval);
-      const tick = () => {
-        const diff = Math.max(0, Math.floor((expiresAt - Date.now()) / 1000));
-        const m = Math.floor(diff / 60);
-        const s = String(diff % 60).padStart(2, "0");
-        $(elId).textContent = diff > 0 ? `Expires in ${m}:${s}` : "Expired";
-      };
-      tick();
-      timerInterval = setInterval(tick, 1000);
-    }
+    window.previewImage = (src) => {
+      $("lightboxImg").src = src;
+      $("lightbox").classList.remove("hidden");
+    };
 
-    async function openDrop(code, password = "") {
+    window.openDrop = async function openDrop(code, password = "") {
       $("receiveError").classList.add("hidden");
       const res = await fetch("/api/get", {
         method: "POST",
@@ -299,46 +433,48 @@
 
       if (!res.ok) {
         showErr("receiveError", data.error || "Drop not found.");
+        toast(data.error || "Drop not found", "error");
         return;
       }
 
       currentCode = data.code;
-      currentKeepFile = data.keepFile;
       currentFiles = data.files || [];
+      saveRecent(data.code);
 
       $("homeView").classList.add("hidden");
       $("passwordGate").classList.add("hidden");
+      $("postDownloadBanner").classList.add("hidden");
       $("downloadView").classList.remove("hidden");
       $("dlCode").textContent = data.code;
-      $("dlStatus").textContent = data.keepFile
-        ? "Keep-file mode ON • Expires automatically in 15 min"
-        : "One-time drop • Deletes after download";
+      $("dlStatus").textContent = "Persistent drop • No timer • Choose to keep or delete after download";
 
       if (data.text) {
         $("dlTextWrap").classList.remove("hidden");
         $("dlText").textContent = data.text;
         $("copyTextBtn").onclick = () => {
           navigator.clipboard.writeText(data.text);
-          $("copyTextBtn").textContent = "Copied!";
+          toast("Text copied", "success");
         };
       }
 
       $("dlFilesWrap").innerHTML = currentFiles
         .map(
           (f) => `
-          <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+          <div class="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 hover:border-blue-500/40 transition">
             <div class="flex items-center gap-3 min-w-0">
               ${
                 f.type && f.type.startsWith("image/")
-                  ? `<img src="${f.downloadUrl}" class="w-10 h-10 object-cover rounded-lg" />`
-                  : `<span class="text-xl">${iconFor(f.name)}</span>`
+                  ? `<img src="${f.downloadUrl}" onclick="previewImage('${f.downloadUrl}')" class="w-11 h-11 object-cover rounded-lg cursor-zoom-in" />`
+                  : `<span class="text-2xl">${iconFor(f.name)}</span>`
               }
               <div class="min-w-0">
                 <p class="text-sm font-medium truncate">${f.name}</p>
                 <p class="text-xs text-slate-400">${fmtMB(f.size)} MB</p>
               </div>
             </div>
-            <a href="${f.downloadUrl}" onclick="afterDownload()" class="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-medium shrink-0">Download</a>
+            <a href="${f.downloadUrl}" download="${f.name}" onclick="promptRetention()" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold shrink-0 transition">
+              Download
+            </a>
           </div>`
         )
         .join("");
@@ -346,37 +482,42 @@
       if (currentFiles.length > 1) {
         $("downloadAllBtn").classList.remove("hidden");
         $("downloadAllBtn").onclick = () => {
-          currentFiles.forEach((f, i) => setTimeout(() => { window.open(f.downloadUrl, "_blank"); }, i * 300));
-          afterDownload();
+          currentFiles.forEach((f, i) => setTimeout(() => window.open(f.downloadUrl, "_blank"), i * 350));
+          promptRetention();
         };
       }
 
       $("dlDeleteBtn").onclick = () => wipeDrop(currentCode);
-    }
+      $("keepDropBtn").onclick = () => {
+        $("postDownloadBanner").classList.add("hidden");
+        toast("Drop kept in Supabase for next download", "success");
+      };
+      $("confirmDeleteBtn").onclick = () => wipeDrop(currentCode);
+    };
 
-    window.afterDownload = () => {
-      if (!currentKeepFile) {
-        setTimeout(() => fetch("/api/delete", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ code: currentCode }),
-        }), 4000);
-      }
+    window.promptRetention = () => {
+      $("postDownloadBanner").classList.remove("hidden");
     };
 
     async function wipeDrop(code) {
-      await fetch("/api/delete", {
+      const res = await fetch("/api/delete", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ code }),
       });
-      alert("Drop deleted permanently.");
-      location.href = "/";
+      if (!res.ok) return toast("Could not delete drop", "error");
+      const list = JSON.parse(localStorage.getItem("labdrop_recent") || "[]").filter((c) => c !== code);
+      localStorage.setItem("labdrop_recent", JSON.stringify(list));
+      toast("Drop deleted permanently from Supabase", "success");
+      setTimeout(() => (location.href = "/"), 700);
     }
 
     $("openBtn").onclick = () => openDrop($("pinInput").value.trim());
+    $("pinInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") openDrop($("pinInput").value.trim());
+    });
 
-    const pathCode = location.pathname.replace("/", "").trim();
+    const pathCode = location.pathname.replace(/^\/+|\/+$/g, "");
     if (pathCode) openDrop(pathCode);
   </script>
 </body>
