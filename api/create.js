@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import { createClient } from "@supabase/supabase-js";
 
 const supabase = createClient(
@@ -9,8 +10,13 @@ const BUCKET = process.env.SUPABASE_STORAGE_BUCKET || "labdrop-files";
 
 export default async function handler(req, res) {
   try {
-    const { code } = req.body || {};
-    if (!code) return res.status(400).json({ error: "Missing drop code." });
+    const body = req.body || {};
+    const rawCode = body.code || body.dropCode || body.customWord || body.slug;
+    const code =
+      String(rawCode || "")
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9-_]/g, "") || crypto.randomBytes(3).toString("hex");
 
     const metaPath = `drops/${code}/_meta.json`;
     const { data: existingMeta } = await supabase.storage
@@ -39,6 +45,7 @@ export default async function handler(req, res) {
     if (metaErr) throw metaErr;
 
     return res.status(200).json({
+      code,
       uploadUrl: signed.signedUrl,
       path: signed.path,
       token: signed.token,
