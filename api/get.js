@@ -26,6 +26,9 @@ export default async function handler(req, res) {
     }
 
     const meta = JSON.parse(await blob.text());
+    if (meta.locked || meta.flagged) {
+      return res.status(423).json({ error: "This drop is temporarily unavailable." });
+    }
     if (meta.expiresAt && Number(meta.expiresAt) <= Date.now()) {
       return res.status(410).json({ error: "This drop has expired." });
     }
@@ -46,6 +49,15 @@ export default async function handler(req, res) {
       if (signErr) throw signErr;
       files.push({ ...f, size: Number(f.size) || 0, downloadUrl: signed.signedUrl });
     }
+
+    meta.viewCount = (Number(meta.viewCount) || 0) + 1;
+    meta.downloadCount = (Number(meta.downloadCount) || 0) + files.length;
+    const { error: updateError } = await supabase.storage.from(BUCKET).upload(
+      metaPath,
+      Buffer.from(JSON.stringify(meta)),
+      { contentType: "application/json", upsert: true }
+    );
+    if (updateError) console.error("Could not update drop usage counts:", updateError);
 
     return res.status(200).json({
       code: meta.code,

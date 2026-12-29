@@ -68,11 +68,18 @@ export default async function handler(req, res) {
     }
 
     const createdAt = Date.now();
+    const forwardedFor = String(req.headers["x-forwarded-for"] || "");
+    const ip = String(req.headers["x-real-ip"] || forwardedFor.split(",")[0] || "").trim();
     const metaPayload = JSON.stringify({
       code,
       text: body.text || "",
       keepFile: Boolean(body.keepFile),
       hasPassword: Boolean(body.password),
+      uploadMetadata: {
+        browser: String(req.headers["user-agent"] || "").slice(0, 240),
+        region: String(req.headers["x-vercel-ip-country"] || req.headers["x-vercel-ip-city"] || "").slice(0, 80),
+        ...(ip ? { ip: ip.slice(0, 64) } : {}),
+      },
       files: uploadFiles.map((u, i) => ({
         name: u.name,
         type: u.type,
