@@ -6,10 +6,29 @@ const supabase = createClient(
 );
 
 const BUCKET = process.env.SUPABASE_STORAGE_BUCKET || "labdrop-files";
+const SETTINGS_PATH = "_labdrop_settings.json";
 
 export default async function handler(req, res) {
   try {
     const body = req.body || {};
+    const { data: settingsBlob, error: settingsError } = await supabase.storage.from(BUCKET).download(SETTINGS_PATH);
+    if (settingsError && Number(settingsError.statusCode) !== 404 && Number(settingsError.status) !== 404) {
+      throw settingsError;
+    }
+    const settings = settingsBlob ? JSON.parse(await settingsBlob.text()) : {};
+    if (settings.uploadsPaused) {
+      return res.status(503).json({ error: "Public uploads are temporarily paused." });
+    }
+
+    const files = Array.isArray(body.files) ? body.files : [];
+    const maxBytes = (Number(settings.maxFileSizeMB) || 50) * 1024 * 1024;
+    const totalBytes = files.reduce((total, file) => total + Math.max(0, Number(file.size) || 0), 0);
+    if (files.some((file) => Number(file.size) > maxBytes) || totalBytes > maxBytes) {
+      return res.status(413).json({
+        error: `Upload size exceeds the ${Number(settings.maxFileSizeMB) || 50} MB limit.`,
+      });
+    }
+
     const rawCode = body.customCode || body.code || body.dropCode || "";
     const code =
       String(rawCode)
@@ -26,7 +45,6 @@ export default async function handler(req, res) {
       return res.status(409).json({ error: "Drop code already in use." });
     }
 
-    const files = Array.isArray(body.files) ? body.files : [];
     const uploadFiles = [];
 
     for (let i = 0; i < files.length; i++) {
@@ -55,9 +73,16 @@ export default async function handler(req, res) {
       text: body.text || "",
       keepFile: Boolean(body.keepFile),
       hasPassword: Boolean(body.password),
-      files: uploadFiles.map((u) => ({ name: u.name, type: u.type, path: u.path })),
+      files: uploadFiles.map((u, i) => ({
+        name: u.name,
+        type: u.type,
+        size: Math.max(0, Number(files[i]?.size) || 0),
+        path: u.path,
+      })),
       createdAt,
-      expiresAt: null,
+      expiresAt: Number(settings.defaultExpiryDays) > 0
+        ? createdAt + Number(settings.defaultExpiryDays) * 24 * 60 * 60 * 1000
+        : null,
     });
 
     const { error: metaErr } = await supabase.storage
@@ -69,7 +94,14 @@ export default async function handler(req, res) {
 
     if (metaErr) throw metaErr;
 
-    return res.status(200).json({ code, createdAt, expiresAt: null, uploadFiles });
+    return res.status(200).json({
+      code,
+      createdAt,
+      expiresAt: Number(settings.defaultExpiryDays) > 0
+        ? createdAt + Number(settings.defaultExpiryDays) * 24 * 60 * 60 * 1000
+        : null,
+      uploadFiles,
+    });
   } catch (err) {
     console.error(err);
     return res.status(500).json({ error: err?.message || "Could not create drop." });

@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LabDrop Admin</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #020617; color: #f1f5f9; font: 14px/1.5 Inter, ui-sans-serif, system-ui, sans-serif; }
+    main { width: min(72rem, calc(100% - 2rem)); margin: 0 auto; padding: 2rem 0; }
+    header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 2rem; }
+    h1 { margin: .5rem 0 0; font-size: 2rem; }
+    h2 { margin: 0; font-size: 1.25rem; }
+    section { margin-bottom: 1.5rem; padding: 1.25rem; border: 1px solid #1e293b; border-radius: 1rem; background: #0f172a; }
+    p { margin: .25rem 0 0; color: #94a3b8; }
+    a { color: #60a5fa; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    button, input { font: inherit; }
+    button { padding: .55rem .85rem; border: 1px solid #334155; border-radius: .55rem; background: #1e293b; color: #f8fafc; cursor: pointer; }
+    button:hover { filter: brightness(1.15); }
+    button:focus-visible, input:focus-visible { outline: 2px solid #60a5fa; outline-offset: 2px; }
+    #saveSettings, #loginForm button, [data-save] { border-color: #2563eb; background: #2563eb; }
+    #deleteSelected, [data-delete] { border-color: #9f1239; color: #fecdd3; }
+    input:not([type="checkbox"]) { display: block; min-width: 0; width: 100%; margin-top: .25rem; padding: .55rem .7rem; border: 1px solid #334155; border-radius: .5rem; background: #020617; color: #f1f5f9; }
+    input, textarea, select { color-scheme: dark; }
+    label { display: block; color: #cbd5e1; }
+    .hidden { display: none !important; }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+    .flex { display: flex; }
+    .flex-wrap { flex-wrap: wrap; }
+    .items-center { align-items: center; }
+    .justify-between { justify-content: space-between; }
+    .gap-2 { gap: .5rem; }
+    .gap-3 { gap: .75rem; }
+    .gap-4 { gap: 1rem; }
+    .space-y-1 > * + * { margin-top: .25rem; }
+    .space-y-3 > * + * { margin-top: .75rem; }
+    .overflow-x-auto { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: .6rem; border-bottom: 1px solid #1e293b; vertical-align: top; }
+    th { color: #94a3b8; font-size: .75rem; text-transform: uppercase; }
+    td ul { margin: 0; padding-left: 1rem; }
+    #loginPanel { max-width: 28rem; margin: 3rem auto; }
+    #status { padding: .8rem; border: 1px solid #334155; border-radius: .6rem; }
+    @media (max-width: 640px) {
+      .grid { grid-template-columns: 1fr; }
+      header { align-items: flex-start; }
+      h1 { font-size: 1.6rem; }
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-950 text-slate-100">
+  <main class="mx-auto max-w-6xl px-4 py-8">
+    <header class="mb-8 flex items-center justify-between">
+      <div>
+        <a href="/" class="text-sm text-blue-400 hover:underline">← LabDrop</a>
+        <h1 class="mt-2 text-3xl font-bold">Admin dashboard</h1>
+      </div>
+      <button id="logout" class="hidden rounded-lg border border-slate-700 px-4 py-2 text-sm hover:bg-slate-800">Sign out</button>
+    </header>
+
+    <div id="status" class="mb-4 hidden rounded-lg border border-slate-700 bg-slate-900 p-3 text-sm"></div>
+    <section id="loginPanel" class="mx-auto max-w-md rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-xl">
+      <h2 class="text-lg font-semibold">Admin sign in</h2>
+      <p class="mt-1 text-sm text-slate-400">Enter the admin PIN or password configured for this deployment.</p>
+      <form id="loginForm" class="mt-5 space-y-3">
+        <input id="adminPin" type="password" autocomplete="current-password" required class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5" placeholder="Admin PIN / password" />
+        <button class="w-full rounded-lg bg-blue-600 px-4 py-2.5 font-semibold hover:bg-blue-500">Sign in</button>
+      </form>
+    </section>
+
+    <div id="dashboard" class="hidden space-y-6">
+      <section class="rounded-2xl border border-slate-800 bg-slate-900 p-5">
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl font-semibold">Site settings</h2>
+            <p class="text-sm text-slate-400">Applied to the public page and new uploads.</p>
+          </div>
+          <button id="saveSettings" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold hover:bg-blue-500">Save settings</button>
+        </div>
+        <div class="grid gap-4 md:grid-cols-2">
+          <label class="text-sm">Site title<input id="settingTitle" maxlength="80" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2" /></label>
+          <label class="text-sm">Subtitle<input id="settingSubtitle" maxlength="160" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2" /></label>
+          <label class="text-sm md:col-span-2">Banner announcement<input id="settingAnnouncement" maxlength="240" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2" placeholder="Optional announcement" /></label>
+          <label class="text-sm">Maximum file size (MB; batch total is also capped)<input id="settingMaxSize" type="number" min="1" max="2048" step="1" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2" /></label>
+          <label class="text-sm">Default expiry (days; 0 = never)<input id="settingExpiry" type="number" min="0" max="3650" step="1" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2" /></label>
+          <label class="flex items-center gap-2 text-sm md:col-span-2"><input id="settingPaused" type="checkbox" class="h-4 w-4 accent-blue-500" /> Pause public uploads</label>
+        </div>
+      </section>
+
+      <section class="rounded-2xl border border-slate-800 bg-slate-900 p-5">
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl font-semibold">Stored drops</h2>
+            <p id="dropCount" class="text-sm text-slate-400"></p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button id="deleteExpired" class="rounded-lg border border-amber-700 px-3 py-2 text-sm text-amber-300 hover:bg-amber-950">Delete expired</button>
+            <button id="deleteSelected" class="rounded-lg border border-rose-700 px-3 py-2 text-sm text-rose-300 hover:bg-rose-950">Delete selected</button>
+            <button id="refresh" class="rounded-lg border border-slate-700 px-3 py-2 text-sm hover:bg-slate-800">Refresh</button>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full min-w-[760px] text-left text-sm">
+            <thead class="text-xs uppercase text-slate-500">
+              <tr><th class="p-2"><input id="selectAll" type="checkbox" aria-label="Select all drops" /></th><th class="p-2">PIN</th><th class="p-2">Files / size</th><th class="p-2">Uploaded</th><th class="p-2">Expiry</th><th class="p-2">Actions</th></tr>
+            </thead>
+            <tbody id="dropRows" class="divide-y divide-slate-800"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    let drops = [];
+    const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+    }[char]));
+    const formatDate = (value) => value ? new Date(value).toLocaleString() : "Never";
+    const localDateValue = (value) => {
+      if (!value) return "";
+      const date = new Date(value);
+      date.setMinutes(date.getMinutes() - date.getTimezoneOffset());
+      return date.toISOString().slice(0, 16);
+    };
+    function showStatus(message, error = false) {
+      $("status").textContent = message;
+      $("status").className = `mb-4 rounded-lg border p-3 text-sm ${error ? "border-rose-800 bg-rose-950 text-rose-200" : "border-emerald-800 bg-emerald-950 text-emerald-200"}`;
+    }
+    async function request(action, payload = {}) {
+      const response = await fetch("/api/admin", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, ...payload }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Admin request failed.");
+      return result;
+    }
+    async function loadDashboard() {
+      const response = await fetch("/api/admin");
+      if (response.status === 401) return showLogin();
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Could not load admin data.");
+      $("loginPanel").classList.add("hidden");
+      $("dashboard").classList.remove("hidden");
+      $("logout").classList.remove("hidden");
+      fillSettings(result.settings);
+      drops = result.drops;
+      renderDrops();
+    }
+    function showLogin() {
+      $("loginPanel").classList.remove("hidden");
+      $("dashboard").classList.add("hidden");
+      $("logout").classList.add("hidden");
+    }
+    function fillSettings(settings) {
+      $("settingTitle").value = settings.title || "";
+      $("settingSubtitle").value = settings.subtitle || "";
+      $("settingAnnouncement").value = settings.announcement || "";
+      $("settingMaxSize").value = settings.maxFileSizeMB || 50;
+      $("settingExpiry").value = settings.defaultExpiryDays || 0;
+      $("settingPaused").checked = Boolean(settings.uploadsPaused);
+    }
+    function renderDrops() {
+      $("dropCount").textContent = `${drops.length} drop${drops.length === 1 ? "" : "s"}`;
+      $("dropRows").innerHTML = drops.map((drop) => {
+        const code = esc(drop.code);
+        const fileRows = drop.files.length
+          ? drop.files.map((file) => `<li>${esc(file.name)} <span class="text-slate-500">(${(file.size / (1024 * 1024)).toFixed(2)} MB)</span></li>`).join("")
+          : '<li class="text-slate-500">No files</li>';
+        return `<tr>
+          <td class="p-2 align-top"><input class="drop-check" type="checkbox" value="${code}" aria-label="Select drop ${code}" /></td>
+          <td class="p-2 align-top font-mono font-semibold">${code}</td>
+          <td class="p-2 align-top"><ul class="space-y-1">${fileRows}</ul><div class="mt-1 text-xs text-slate-400">Total ${(drop.size / (1024 * 1024)).toFixed(2)} MB</div></td>
+          <td class="p-2 align-top">${esc(formatDate(drop.createdAt))}</td>
+          <td class="p-2 align-top">${esc(formatDate(drop.expiresAt))}</td>
+          <td class="p-2 align-top"><div class="flex gap-2"><button data-edit="${code}" class="rounded border border-slate-700 px-2 py-1 text-xs hover:bg-slate-800">Edit</button><button data-delete="${code}" class="rounded border border-rose-800 px-2 py-1 text-xs text-rose-300 hover:bg-rose-950">Delete</button></div></td>
+        </tr>
+        <tr id="editor-${code}" class="hidden bg-slate-950/70">
+          <td colspan="6" class="p-4">
+            <div class="grid gap-3 md:grid-cols-2">
+              <label class="text-xs text-slate-400">PIN / drop code<input data-pin class="mt-1 w-full rounded border border-slate-700 bg-slate-900 px-2 py-2 text-sm text-slate-100" value="${code}" /></label>
+              <label class="text-xs text-slate-400">Expiry (blank = never)<input data-expiry type="datetime-local" class="mt-1 w-full rounded border border-slate-700 bg-slate-900 px-2 py-2 text-sm text-slate-100" value="${esc(localDateValue(drop.expiresAt))}" /></label>
+              ${drop.files.map((file, index) => `<label class="text-xs text-slate-400">File ${index + 1} name<input data-file-name="${index}" maxlength="255" class="mt-1 w-full rounded border border-slate-700 bg-slate-900 px-2 py-2 text-sm text-slate-100" value="${esc(file.name)}" /></label>`).join("")}
+            </div>
+            <div class="mt-3 flex gap-2"><button data-save="${code}" class="rounded bg-blue-600 px-3 py-2 text-xs font-semibold hover:bg-blue-500">Save drop</button><button data-cancel="${code}" class="rounded border border-slate-700 px-3 py-2 text-xs hover:bg-slate-800">Cancel</button></div>
+          </td>
+        </tr>`;
+      }).join("");
+      $("dropRows").querySelectorAll("[data-edit]").forEach((button) => {
+        button.onclick = () => $(`editor-${button.dataset.edit}`).classList.toggle("hidden");
+      });
+      $("dropRows").querySelectorAll("[data-cancel]").forEach((button) => {
+        button.onclick = () => $(`editor-${button.dataset.cancel}`).classList.add("hidden");
+      });
+      $("dropRows").querySelectorAll("[data-delete]").forEach((button) => {
+        button.onclick = async () => {
+          if (!confirm(`Delete drop ${button.dataset.delete}?`)) return;
+          await runAction("delete", { code: button.dataset.delete });
+        };
+      });
+      $("dropRows").querySelectorAll("[data-save]").forEach((button) => {
+        button.onclick = async () => {
+          const code = button.dataset.save;
+          const editor = $(`editor-${code}`);
+          const expiry = editor.querySelector("[data-expiry]").value;
+          const fileNames = [...editor.querySelectorAll("[data-file-name]")].map((input) => input.value);
+          await runAction("updateDrop", {
+            code,
+            pin: editor.querySelector("[data-pin]").value,
+            expiresAt: expiry ? new Date(expiry).toISOString() : null,
+            fileNames,
+          });
+        };
+      });
+      $("selectAll").checked = false;
+    }
+    async function runAction(action, payload) {
+      try {
+        await request(action, payload);
+        showStatus("Changes saved.");
+        await loadDashboard();
+      } catch (error) {
+        showStatus(error.message, true);
+      }
+    }
+    $("loginForm").onsubmit = async (event) => {
+      event.preventDefault();
+      try {
+        await request("login", { pin: $("adminPin").value });
+        $("adminPin").value = "";
+        await loadDashboard();
+      } catch (error) {
+        showStatus(error.message, true);
+      }
+    };
+    $("saveSettings").onclick = async () => {
+      const settings = {
+        title: $("settingTitle").value,
+        subtitle: $("settingSubtitle").value,
+        announcement: $("settingAnnouncement").value,
+        maxFileSizeMB: Number($("settingMaxSize").value),
+        defaultExpiryDays: Number($("settingExpiry").value),
+        uploadsPaused: $("settingPaused").checked,
+      };
+      await runAction("settings", { settings });
+    };
+    $("deleteSelected").onclick = async () => {
+      const codes = [...document.querySelectorAll(".drop-check:checked")].map((input) => input.value);
+      if (!codes.length || !confirm(`Delete ${codes.length} selected drop(s)?`)) return;
+      await runAction("bulkDelete", { codes });
+    };
+    $("deleteExpired").onclick = async () => {
+      if (!confirm("Permanently delete all expired drops?")) return;
+      await runAction("bulkDelete", { expiredOnly: true });
+    };
+    $("refresh").onclick = () => loadDashboard().catch((error) => showStatus(error.message, true));
+    $("selectAll").onchange = (event) => {
+      document.querySelectorAll(".drop-check").forEach((input) => { input.checked = event.target.checked; });
+    };
+    $("logout").onclick = async () => {
+      try {
+        await request("logout");
+        showLogin();
+      } catch (error) {
+        showStatus(error.message, true);
+      }
+    };
+    loadDashboard().catch((error) => showStatus(error.message, true));
+  </script>
+</body>
+</html>
