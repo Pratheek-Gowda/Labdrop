@@ -26,6 +26,9 @@ export default async function handler(req, res) {
     }
 
     const meta = JSON.parse(await blob.text());
+    if (meta.expiresAt && Number(meta.expiresAt) <= Date.now()) {
+      return res.status(410).json({ error: "This drop has expired." });
+    }
 
     if (meta.passwordHash) {
       if (!password) return res.status(401).json({ requiresPassword: true, error: "Password required." });
@@ -41,14 +44,14 @@ export default async function handler(req, res) {
         .createSignedUrl(filePath, 300, { download: f.name || true });
 
       if (signErr) throw signErr;
-      files.push({ ...f, downloadUrl: signed.signedUrl });
+      files.push({ ...f, size: Number(f.size) || 0, downloadUrl: signed.signedUrl });
     }
 
     return res.status(200).json({
       code: meta.code,
       text: meta.text,
       keepFile: Boolean(meta.keepFile),
-      expiresAt: null,
+      expiresAt: meta.expiresAt || null,
       files,
     });
   } catch (err) {

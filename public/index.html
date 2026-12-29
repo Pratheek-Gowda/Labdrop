@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LabDrop — Persistent Ad-Free File Drop</title>
+  <title id="documentTitle">LabDrop — Persistent Ad-Free File Drop</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -147,8 +147,8 @@
           LD
         </span>
         <div>
-          <div class="font-bold text-lg tracking-tight leading-none">LabDrop</div>
-          <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Supabase Storage • No Auto-Expiry</div>
+          <div id="siteTitle" class="font-bold text-lg tracking-tight leading-none">LabDrop</div>
+          <div id="siteSubtitle" class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Supabase Storage • No Auto-Expiry</div>
         </div>
       </a>
       <div class="flex items-center gap-2">
@@ -162,6 +162,8 @@
       </div>
     </header>
 
+    <div id="announcementBanner" class="hidden mb-6 rounded-xl border border-blue-500/30 bg-blue-500/10 px-4 py-3 text-sm text-blue-700 dark:text-blue-200"></div>
+
     <!-- HOME VIEW -->
     <main id="homeView" class="grid lg:grid-cols-12 gap-6 anim-enter">
       <!-- Send Panel -->
@@ -171,7 +173,7 @@
             <h1 class="font-semibold text-xl tracking-tight">Send Files or Text</h1>
             <p class="text-xs text-slate-500 dark:text-slate-400">Stored in Supabase until you choose to delete.</p>
           </div>
-          <span class="text-xs px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300">Max 50 MB</span>
+          <span id="maxSizeLabel" class="text-xs px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300">Max 50 MB</span>
         </div>
 
         <label id="dropzone" class="group flex flex-col items-center justify-center border-2 border-dashed border-slate-300 dark:border-slate-700/90 rounded-2xl p-7 cursor-pointer hover:border-blue-500 hover:bg-blue-500/5 transition-all duration-200 text-center">
@@ -257,7 +259,7 @@
     <section id="readyView" class="hidden max-w-md mx-auto glass-card bg-white/90 dark:bg-slate-900/80 rounded-2xl p-7 border border-slate-200 dark:border-slate-800 text-center shadow-xl anim-enter">
       <div class="w-14 h-14 mx-auto rounded-full bg-emerald-500/15 text-emerald-500 flex items-center justify-center text-2xl mb-3">✓</div>
       <h2 class="font-semibold text-xl">Ready to Receive!</h2>
-      <p class="text-xs text-emerald-600 dark:text-emerald-400 mt-1">Stored permanently in Supabase until deleted</p>
+      <p id="readyExpiryText" class="text-xs text-emerald-600 dark:text-emerald-400 mt-1">Stored permanently in Supabase until deleted</p>
 
       <div class="my-5 p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/90 border border-slate-200 dark:border-slate-800">
         <p class="text-xs text-slate-500 mb-1">Drop PIN / Code</p>
@@ -336,7 +338,8 @@
   </div>
 
   <script>
-    const MAX_BYTES = 50 * 1024 * 1024;
+    let MAX_BYTES = 50 * 1024 * 1024;
+    let settingsReady;
     const BLOCKED = [".exe", ".bat", ".sh", ".cmd", ".msi", ".vbs"];
     let selectedFiles = [];
     let currentCode = "";
@@ -344,6 +347,36 @@
 
     const $ = (id) => document.getElementById(id);
     const fmtMB = (b) => ((Number(b) || 0) / (1024 * 1024)).toFixed(2);
+    const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+    }[char]));
+    async function loadPublicSettings() {
+      try {
+        const response = await fetch("/api/admin?publicSettings=1");
+        if (!response.ok) throw new Error("Could not load site settings.");
+        const settings = await response.json();
+        const title = settings.title || "LabDrop";
+        const subtitle = settings.subtitle || "";
+        document.title = `${title} — Persistent Ad-Free File Drop`;
+        $("siteTitle").textContent = title;
+        $("siteSubtitle").textContent = subtitle;
+        $("maxSizeLabel").textContent = `Max ${settings.maxFileSizeMB || 50} MB`;
+        MAX_BYTES = (Number(settings.maxFileSizeMB) || 50) * 1024 * 1024;
+        if (settings.announcement) {
+          $("announcementBanner").textContent = settings.announcement;
+          $("announcementBanner").classList.remove("hidden");
+        }
+        if (settings.uploadsPaused) {
+          $("uploadBtn").disabled = true;
+          $("uploadBtn").textContent = "Uploads Temporarily Paused";
+          $("fileInput").disabled = true;
+          $("dropzone").classList.add("opacity-50", "cursor-not-allowed");
+        }
+        renderSelected();
+      } catch (error) {
+        console.error(error);
+      }
+    }
     const iconFor = (name = "") => {
       const n = name.toLowerCase();
       if (n.match(/\.(png|jpg|jpeg|gif|webp)$/)) return "🖼️";
@@ -387,6 +420,8 @@
         .join("");
     }
 
+    settingsReady = loadPublicSettings();
+
     $("clearRecentBtn").onclick = () => {
       localStorage.removeItem("labdrop_recent");
       renderRecent();
@@ -412,14 +447,14 @@
 
     function renderSelected() {
       const total = selectedFiles.reduce((s, f) => s + f.size, 0);
-      $("quotaText").textContent = `${fmtMB(total)} / 50 MB used`;
+      $("quotaText").textContent = `${fmtMB(total)} / ${Math.round(MAX_BYTES / (1024 * 1024))} MB used`;
       $("quotaBar").style.width = `${Math.min(100, (total / MAX_BYTES) * 100)}%`;
       $("quotaBar").className = `h-full transition-all duration-300 ${total > MAX_BYTES ? "bg-rose-500" : "bg-gradient-to-r from-blue-600 to-cyan-500"}`;
       $("selectedList").innerHTML = selectedFiles
         .map(
           (f, i) => `
           <li class="flex items-center justify-between px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 anim-enter">
-            <span class="truncate pr-2">${iconFor(f.name)} ${f.name} <span class="text-xs text-slate-400">(${fmtMB(f.size)} MB)</span></span>
+            <span class="truncate pr-2">${iconFor(f.name)} ${escapeHtml(f.name)} <span class="text-xs text-slate-400">(${fmtMB(f.size)} MB)</span></span>
             <button onclick="removeFile(${i})" class="text-xs text-rose-500 hover:underline">Remove</button>
           </li>`
         )
@@ -447,8 +482,9 @@
 
     $("uploadBtn").onclick = async () => {
       $("sendError").classList.add("hidden");
+      await settingsReady;
       const total = selectedFiles.reduce((s, f) => s + f.size, 0);
-      if (total > MAX_BYTES) return showErr("sendError", "Total size exceeds 50 MB limit.");
+      if (total > MAX_BYTES) return showErr("sendError", `Total size exceeds ${Math.round(MAX_BYTES / (1024 * 1024))} MB limit.`);
       const text = $("textInput").value.trim();
       if (!selectedFiles.length && !text) return showErr("sendError", "Add at least one file or some text.");
 
@@ -490,6 +526,9 @@
         $("homeView").classList.add("hidden");
         $("readyView").classList.remove("hidden");
         $("readyPin").textContent = data.code;
+        $("readyExpiryText").textContent = data.expiresAt
+          ? `Expires ${new Date(data.expiresAt).toLocaleString()}`
+          : "Stored permanently in Supabase until deleted";
         const shareUrl = `${location.origin}/${data.code}`;
 
         $("qrcode").innerHTML = "";
@@ -571,11 +610,11 @@
                   : `<span class="text-2xl">${iconFor(f.name)}</span>`
               }
               <div class="min-w-0">
-                <p class="text-sm font-medium truncate">${f.name}</p>
+                <p class="text-sm font-medium truncate">${escapeHtml(f.name)}</p>
                 <p class="text-xs text-slate-400">${fmtMB(f.size)} MB</p>
               </div>
             </div>
-            <a href="${f.downloadUrl}" download="${f.name}" onclick="promptRetention()" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold shrink-0 transition">
+            <a href="${f.downloadUrl}" download="${escapeHtml(f.name)}" onclick="promptRetention()" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold shrink-0 transition">
               Download
             </a>
           </div>`
