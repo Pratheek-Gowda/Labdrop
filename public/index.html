@@ -1,343 +1,586 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title id="documentTitle">LabDrop — Persistent Ad-Free File Drop</title>
+
+  <!-- New Typography Pairing: Bricolage Grotesque (Display), Plus Jakarta Sans (UI), JetBrains Mono (Code/PIN) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <script>
-    tailwind.config = { darkMode: "class" };
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['"Bricolage Grotesque"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+            sans: ['"Plus Jakarta Sans"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            paper: {
+              50: '#FCFBF8',
+              100: '#F6F4EE',
+              200: '#EAE6DC',
+            },
+            ink: {
+              900: '#14161F',
+              700: '#373C4D',
+              500: '#646A7D',
+              400: '#8C92A4',
+            }
+          }
+        }
+      }
+    };
   </script>
+
   <style>
-    @keyframes fadeSlideUp {
-      from { opacity: 0; transform: translateY(10px); }
-      to { opacity: 1; transform: translateY(0); }
+    :root {
+      --surface-bg: #F6F4EE;
+      --card-bg: #FFFFFF;
+      --card-border: rgba(20, 22, 31, 0.08);
+      --card-shadow: 0 20px 50px -24px rgba(20, 22, 31, 0.12), 0 4px 12px -4px rgba(20, 22, 31, 0.04);
+      --card-shadow-hover: 0 28px 64px -24px rgba(37, 99, 235, 0.14), 0 6px 18px -4px rgba(20, 22, 31, 0.06);
     }
-    @keyframes pulseGlow {
-      0%, 100% { opacity: 0.35; }
-      50% { opacity: 0.65; }
+
+    html.dark {
+      --surface-bg: #0B0E17;
+      --card-bg: #121725;
+      --card-border: rgba(255, 255, 255, 0.09);
+      --card-shadow: 0 24px 60px -28px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      --card-shadow-hover: 0 28px 70px -28px rgba(37, 99, 235, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.08);
     }
-    .anim-enter { animation: fadeSlideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) both; }
-    .glow-orb { animation: pulseGlow 6s ease-in-out infinite; }
-    .glass-card {
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-    }
+
     html {
-      font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
-      font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+      font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
     }
-    body.bg-slate-50 {
-      background-color: #f8fafc;
+
+    body {
+      background-color: var(--surface-bg);
       background-image:
-        radial-gradient(ellipse at 12% 0%, rgba(99, 102, 241, 0.1), transparent 34%),
-        radial-gradient(ellipse at 100% 80%, rgba(6, 182, 212, 0.08), transparent 34%);
+        radial-gradient(ellipse 65% 45% at 15% -5%, rgba(59, 130, 246, 0.11), transparent 60%),
+        radial-gradient(ellipse 55% 45% at 92% 10%, rgba(244, 114, 182, 0.08), transparent 55%),
+        radial-gradient(ellipse 50% 45% at 75% 95%, rgba(16, 185, 129, 0.08), transparent 60%);
+      transition: background-color 280ms ease, color 280ms ease;
     }
+
+    html.dark body {
+      background-image:
+        radial-gradient(ellipse 60% 45% at 12% 0%, rgba(59, 130, 246, 0.18), transparent 55%),
+        radial-gradient(ellipse 50% 40% at 90% 90%, rgba(14, 165, 233, 0.14), transparent 55%);
+    }
+
+    /* Architectural subtle grid pattern */
     body::before {
       content: "";
       position: fixed;
       inset: 0;
       z-index: 0;
       pointer-events: none;
-      background-image: radial-gradient(rgba(71, 85, 105, 0.16) 0.7px, transparent 0.7px);
-      background-size: 24px 24px;
-      -webkit-mask-image: radial-gradient(ellipse at center, #000 0%, rgba(0, 0, 0, 0.65) 55%, transparent 100%);
-      mask-image: radial-gradient(ellipse at center, #000 0%, rgba(0, 0, 0, 0.65) 55%, transparent 100%);
-    }
-    html.dark body.dark {
-      background-color: #030712;
       background-image:
-        radial-gradient(ellipse at 10% 0%, rgba(79, 70, 229, 0.2), transparent 34%),
-        radial-gradient(ellipse at 100% 85%, rgba(8, 145, 178, 0.16), transparent 36%);
+        linear-gradient(to right, rgba(20, 22, 31, 0.032) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(20, 22, 31, 0.032) 1px, transparent 1px);
+      background-size: 36px 36px;
+      -webkit-mask-image: radial-gradient(ellipse at 50% 25%, #000 35%, transparent 90%);
+      mask-image: radial-gradient(ellipse at 50% 25%, #000 35%, transparent 90%);
     }
+
     html.dark body::before {
-      background-image: radial-gradient(rgba(148, 163, 184, 0.15) 0.7px, transparent 0.7px);
+      background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
     }
-    .max-w-5xl.mx-auto {
+
+    .studio-card {
+      background-color: var(--card-bg);
+      border: 1px solid var(--card-border);
+      box-shadow: var(--card-shadow);
+      transition: border-color 220ms ease, box-shadow 220ms ease, transform 220ms ease;
+    }
+
+    .studio-card:hover {
+      box-shadow: var(--card-shadow-hover);
+    }
+
+    /* Tactile Dropzone */
+    #dropzone {
+      background-image: radial-gradient(rgba(37, 99, 235, 0.06) 1px, transparent 1px);
+      background-size: 16px 16px;
+    }
+
+    #dropzone.drop-active {
+      border-color: #2563EB !important;
+      background-color: rgba(37, 99, 235, 0.06) !important;
+      box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12);
+      transform: scale(1.005);
+    }
+
+    /* Custom Toggle Switch */
+    .toggle-track {
+      transition: background-color 200ms ease;
+    }
+    .toggle-thumb {
+      transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    input:checked + .toggle-track {
+      background-color: #2563EB;
+    }
+    input:checked + .toggle-track .toggle-thumb {
+      transform: translateX(18px);
+    }
+
+    /* Ticket perforation for Ready View */
+    .ticket-divider {
       position: relative;
-      z-index: 1;
+      border-top: 2px dashed rgba(20, 22, 31, 0.1);
     }
-    .glass-card {
-      border-color: rgba(148, 163, 184, 0.24);
-      background-color: rgba(255, 255, 255, 0.78);
-      box-shadow: 0 24px 70px -38px rgba(15, 23, 42, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.9);
-      transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+    html.dark .ticket-divider {
+      border-top-color: rgba(255, 255, 255, 0.12);
     }
-    html.dark .glass-card {
-      border-color: rgba(148, 163, 184, 0.16);
-      background-color: rgba(15, 23, 42, 0.74);
-      box-shadow: 0 28px 80px -38px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    .ticket-divider::before,
+    .ticket-divider::after {
+      content: "";
+      position: absolute;
+      top: -11px;
+      width: 20px;
+      height: 20px;
+      border-radius: 9999px;
+      background-color: var(--surface-bg);
     }
-    #homeView > section:hover, #readyView:hover, #downloadView:hover {
-      border-color: rgba(129, 140, 248, 0.36);
-      box-shadow: 0 28px 78px -38px rgba(15, 23, 42, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    .ticket-divider::before { left: -38px; }
+    .ticket-divider::after { right: -38px; }
+
+    /* Animations */
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
     }
-    html.dark #homeView > section:hover, html.dark #readyView:hover, html.dark #downloadView:hover {
-      border-color: rgba(129, 140, 248, 0.34);
-      box-shadow: 0 32px 90px -38px rgba(0, 0, 0, 0.92), inset 0 1px 0 rgba(255, 255, 255, 0.09);
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(14px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
     }
-    h1, h2 {
-      letter-spacing: -0.035em;
+    .anim-enter {
+      animation: fadeSlideUp 0.36s cubic-bezier(0.16, 1, 0.3, 1) both;
     }
-    #pinInput, #readyPin {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-variant-numeric: tabular-nums;
+    #toastWrap > div {
+      animation: toastIn 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
     }
-    #pinInput {
-      letter-spacing: 0.18em;
-    }
+
     button, a, #dropzone {
       -webkit-tap-highlight-color: transparent;
     }
-    button {
-      transition: transform 140ms ease, box-shadow 180ms ease, background-color 180ms ease, border-color 180ms ease, opacity 180ms ease;
-    }
-    button:active {
-      transform: scale(0.98);
+    button:active:not(:disabled) {
+      transform: scale(0.985);
     }
     button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible {
-      outline: 2px solid rgba(99, 102, 241, 0.75);
+      outline: 2px solid #2563EB;
       outline-offset: 2px;
     }
-    #dropzone.border-blue-500 {
-      animation: dropPulse 1.25s ease-in-out infinite;
-      box-shadow: inset 0 0 0 1px rgba(59, 130, 246, 0.18), 0 0 30px rgba(59, 130, 246, 0.12);
+
+    #pinInput, #readyPin {
+      font-variant-numeric: tabular-nums;
     }
-    #toastWrap > div {
-      animation: toastIn 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
-      box-shadow: 0 14px 36px rgba(15, 23, 42, 0.22);
+
+    /* QR code clean sizing */
+    #qrcode img, #qrcode canvas {
+      border-radius: 10px;
+      display: block;
     }
-    @keyframes dropPulse {
-      0%, 100% { box-shadow: inset 0 0 0 1px rgba(59, 130, 246, 0.18), 0 0 20px rgba(59, 130, 246, 0.1); }
-      50% { box-shadow: inset 0 0 0 1px rgba(59, 130, 246, 0.36), 0 0 34px rgba(59, 130, 246, 0.2); }
-    }
-    @keyframes toastIn {
-      from { opacity: 0; transform: translateY(10px) scale(0.98); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
-    }
+
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
         animation-duration: 0.01ms !important;
         animation-iteration-count: 1 !important;
-        scroll-behavior: auto !important;
         transition-duration: 0.01ms !important;
       }
     }
   </style>
 </head>
-<body class="relative overflow-x-hidden bg-slate-50 text-slate-900 dark:bg-[#070b14] dark:text-slate-100 min-h-screen transition-colors duration-300 selection:bg-blue-500/30">
-  <!-- Ambient Background -->
-  <div class="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
-    <div class="glow-orb absolute -top-32 left-1/4 h-80 w-80 rounded-full bg-blue-600/20 blur-3xl"></div>
-    <div class="glow-orb absolute bottom-0 right-1/5 h-96 w-96 rounded-full bg-cyan-500/15 blur-3xl"></div>
-  </div>
+<body class="relative overflow-x-hidden text-ink-900 dark:text-slate-100 min-h-screen selection:bg-blue-600/15 selection:text-blue-700 dark:selection:bg-blue-500/30 dark:selection:text-blue-200">
 
-  <!-- Toast Container -->
-  <div id="toastWrap" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+  <!-- Toast Notification Container -->
+  <div id="toastWrap" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2.5 pointer-events-none max-w-xs w-full sm:w-auto"></div>
 
-  <div class="max-w-5xl mx-auto px-4 py-7">
-    <!-- Header -->
-    <header class="flex items-center justify-between mb-8 anim-enter">
-      <a href="/" class="group flex items-center gap-3">
-        <span class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-cyan-500 text-white font-bold flex items-center justify-center shadow-lg shadow-blue-600/25 transition-transform duration-200 group-hover:scale-105">
-          LD
+  <!-- Main Container -->
+  <div class="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-9">
+
+    <!-- Floating Studio Navigation Bar -->
+    <header class="anim-enter flex items-center justify-between gap-3 px-4 py-3 mb-8 rounded-2xl bg-white/80 dark:bg-slate-900/75 backdrop-blur-xl border border-black/[0.07] dark:border-white/[0.08] shadow-sm">
+      <a href="/" class="group flex items-center gap-3 min-w-0">
+        <!-- Custom SVG Brand Emblem -->
+        <span class="w-10 h-10 rounded-xl bg-ink-900 dark:bg-blue-600 text-white flex items-center justify-center shadow-md shadow-ink-900/15 group-hover:bg-blue-600 transition-colors duration-200 shrink-0">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3v12" />
+            <path d="m7 10 5 5 5-5" />
+            <path d="M5 19h14" />
+          </svg>
         </span>
-        <div>
-          <div id="siteTitle" class="font-bold text-lg tracking-tight leading-none">LabDrop</div>
-          <div id="siteSubtitle" class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Supabase Storage • No Auto-Expiry</div>
+        <div class="min-w-0">
+          <div id="siteTitle" class="font-display font-extrabold text-xl tracking-tight leading-none text-ink-900 dark:text-white truncate">LabDrop</div>
+          <div id="siteSubtitle" class="text-[11px] font-medium text-ink-500 dark:text-slate-400 mt-1 truncate">Supabase Storage • No Auto-Expiry</div>
         </div>
       </a>
-      <div class="flex items-center gap-2">
-        <span class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+
+      <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
+        <!-- Live Persistent Pill -->
+        <span class="hidden md:inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-500/20">
+          <span class="relative flex h-2 w-2">
+            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+            <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+          </span>
           Persistent Until Deleted
         </span>
-        <button id="themeToggle" class="px-3.5 py-1.5 rounded-xl text-xs font-medium bg-white/80 dark:bg-slate-900/80 border border-slate-200/80 dark:border-slate-800 hover:border-blue-500/50 transition">
-          ☀️ Light
+
+        <!-- Theme Switcher (Defaults to Light) -->
+        <button id="themeToggle" type="button" aria-label="Toggle color theme" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-paper-100 hover:bg-paper-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 text-ink-700 dark:text-slate-200 border border-black/[0.06] dark:border-white/[0.08] transition">
+          <span id="themeIcon" class="text-sm leading-none">🌙</span>
+          <span id="themeLabel">Dark</span>
         </button>
       </div>
     </header>
 
-    <div id="announcementBanner" class="hidden mb-6 rounded-xl border border-blue-500/30 bg-blue-500/10 px-4 py-3 text-sm text-blue-700 dark:text-blue-200"></div>
+    <!-- Announcement Banner -->
+    <div id="announcementBanner" class="hidden mb-6 rounded-2xl border border-blue-200 dark:border-blue-500/30 bg-blue-50/90 dark:bg-blue-500/10 px-4 py-3.5 text-sm font-medium text-blue-800 dark:text-blue-200 flex items-center gap-2.5 shadow-sm anim-enter"></div>
 
     <!-- HOME VIEW -->
-    <main id="homeView" class="grid lg:grid-cols-12 gap-6 anim-enter">
-      <!-- Send Panel -->
-      <section class="lg:col-span-7 glass-card bg-white/85 dark:bg-slate-900/75 rounded-2xl p-6 border border-slate-200/80 dark:border-slate-800/90 shadow-xl shadow-slate-900/5">
-        <div class="flex items-center justify-between mb-4">
-          <div>
-            <h1 class="font-semibold text-xl tracking-tight">Send Files or Text</h1>
-            <p class="text-xs text-slate-500 dark:text-slate-400">Stored in Supabase until you choose to delete.</p>
-          </div>
-          <span id="maxSizeLabel" class="text-xs px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300">Max 50 MB</span>
-        </div>
-
-        <label id="dropzone" class="group flex flex-col items-center justify-center border-2 border-dashed border-slate-300 dark:border-slate-700/90 rounded-2xl p-7 cursor-pointer hover:border-blue-500 hover:bg-blue-500/5 transition-all duration-200 text-center">
-          <input id="fileInput" type="file" multiple class="hidden" />
-          <div class="w-11 h-11 rounded-xl bg-blue-500/10 text-blue-500 flex items-center justify-center text-xl mb-2.5 transition-transform duration-200 group-hover:-translate-y-0.5">
-            ☁️
-          </div>
-          <p class="font-medium text-sm">Click to browse, drag &amp; drop, or press <kbd class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-xs">Ctrl+V</kbd></p>
-          <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">PDF, images, docs, zips • No .exe/.bat/.sh/.cmd/.msi/.vbs</p>
-        </label>
-
-        <!-- Quota Meter -->
-        <div class="mt-4">
-          <div class="flex justify-between text-xs text-slate-500 dark:text-slate-400 mb-1.5">
-            <span>Selected files</span>
-            <span id="quotaText">0.0 / 50 MB used</span>
-          </div>
-          <div class="w-full h-2 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
-            <div id="quotaBar" class="h-full bg-gradient-to-r from-blue-600 to-cyan-500 transition-all duration-300" style="width: 0%"></div>
-          </div>
-        </div>
-
-        <ul id="selectedList" class="mt-3 space-y-2 text-sm"></ul>
-
-        <textarea id="textInput" rows="3" placeholder="Optional: paste a link, command, or code snippet..." class="mt-4 w-full rounded-xl p-3.5 text-sm bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/60 transition"></textarea>
-
-        <div class="mt-4 space-y-3 text-xs">
-          <label class="flex items-center gap-2.5 cursor-pointer p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800/80">
-            <input id="keepToggle" type="checkbox" checked class="rounded accent-blue-600 w-4 h-4" />
-            <span><strong>Keep for multiple downloads</strong> (recommended — stays until you click Delete)</span>
-          </label>
-          <div class="grid sm:grid-cols-2 gap-2.5">
-            <input id="customCode" type="text" placeholder="Custom word / PIN (optional)" class="rounded-xl px-3 py-2.5 bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/60" />
-            <input id="passwordInput" type="password" placeholder="Password lock (optional)" class="rounded-xl px-3 py-2.5 bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/60" />
-          </div>
-        </div>
-
-        <p id="sendError" class="hidden mt-3 text-xs text-rose-500 font-medium"></p>
-
-        <div id="progressWrap" class="hidden mt-4">
-          <div class="w-full h-2 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
-            <div id="progressBar" class="h-full bg-gradient-to-r from-blue-600 to-cyan-500 transition-all duration-200" style="width: 0%"></div>
-          </div>
-          <p id="progressText" class="text-xs text-slate-500 mt-1.5">Uploading...</p>
-        </div>
-
-        <button id="uploadBtn" class="mt-5 w-full py-3 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500 text-white font-semibold text-sm shadow-lg shadow-blue-600/20 active:scale-[0.99] transition">
-          Upload &amp; Generate PIN
-        </button>
-      </section>
-
-      <!-- Receive Panel -->
-      <section class="lg:col-span-5 glass-card bg-white/85 dark:bg-slate-900/75 rounded-2xl p-6 border border-slate-200/80 dark:border-slate-800/90 shadow-xl shadow-slate-900/5 flex flex-col justify-between">
+    <main id="homeView" class="anim-enter">
+      <!-- Editorial Intro Strip -->
+      <div class="mb-7 flex flex-col sm:flex-row sm:items-end justify-between gap-3 px-1">
         <div>
-          <h2 class="font-semibold text-xl tracking-tight mb-1">Receive a Drop</h2>
-          <p class="text-sm text-slate-500 dark:text-slate-400 mb-5">Enter the PIN or custom word from any device.</p>
+          <h1 class="font-display font-extrabold text-3xl sm:text-4xl tracking-tight text-ink-900 dark:text-white leading-[1.1]">
+            Drop files once. <span class="text-blue-600 dark:text-blue-400">Keep them until you're done.</span>
+          </h1>
+          <p class="mt-2 text-sm sm:text-base text-ink-500 dark:text-slate-400 max-w-xl">
+            Instant, ad-free file &amp; text transfers across any device—protected by a simple PIN with zero automatic countdown timers.
+          </p>
+        </div>
+        <div class="flex items-center gap-2 text-xs font-semibold text-ink-500 dark:text-slate-400 shrink-0">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white dark:bg-slate-900 border border-black/[0.07] dark:border-white/[0.08] shadow-xs">
+            <svg class="w-3.5 h-3.5 text-blue-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            Ad-Free &amp; Private
+          </span>
+        </div>
+      </div>
 
-          <input id="pinInput" type="text" placeholder="e.g. 4829" class="w-full text-center tracking-[0.25em] font-bold text-2xl rounded-2xl py-4 bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/60 transition" />
-          <p id="receiveError" class="hidden mt-3 text-xs text-rose-500 font-medium text-center"></p>
+      <!-- Bento Workspace Grid -->
+      <div class="grid lg:grid-cols-12 gap-6 items-start">
 
-          <button id="openBtn" class="mt-4 w-full py-3 rounded-xl bg-slate-900 dark:bg-blue-600 hover:opacity-95 text-white font-semibold text-sm active:scale-[0.99] transition">
-            Open Drop
-          </button>
-
-          <!-- Recent Drops -->
-          <div id="recentWrap" class="hidden mt-6">
-            <div class="flex items-center justify-between mb-2">
-              <span class="text-xs font-medium text-slate-500 dark:text-slate-400">Recent drops on this device</span>
-              <button id="clearRecentBtn" class="text-[11px] text-slate-400 hover:text-rose-500 transition">Clear</button>
+        <!-- SEND PANEL (7 Columns) -->
+        <section class="lg:col-span-7 studio-card rounded-3xl p-5 sm:p-7">
+          <div class="flex items-center justify-between gap-3 mb-5">
+            <div class="flex items-center gap-3">
+              <div class="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-500/15 text-blue-600 dark:text-blue-400 flex items-center justify-center border border-blue-100 dark:border-blue-500/20">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                  <polyline points="17 8 12 3 7 8"/>
+                  <line x1="12" y1="3" x2="12" y2="15"/>
+                </svg>
+              </div>
+              <div>
+                <h2 class="font-display font-bold text-xl tracking-tight text-ink-900 dark:text-white leading-tight">Send Files or Text</h2>
+                <p class="text-xs text-ink-500 dark:text-slate-400">Stored safely until you choose to delete</p>
+              </div>
             </div>
-            <div id="recentList" class="flex flex-wrap gap-1.5"></div>
+            <span id="maxSizeLabel" class="font-mono text-[11px] font-semibold px-3 py-1.5 rounded-full bg-paper-100 dark:bg-slate-800 text-ink-700 dark:text-slate-300 border border-black/[0.06] dark:border-white/[0.07]">Max 50 MB</span>
           </div>
-        </div>
 
-        <div class="mt-7 pt-4 border-t border-slate-200/80 dark:border-slate-800/80 text-xs text-slate-500 dark:text-slate-400 space-y-1">
-          <p>🔒 <strong>No 15-minute timer:</strong> Files stay until you delete them.</p>
-          <p>🗑️ <strong>Manual control:</strong> Choose to keep or delete after each download.</p>
-        </div>
-      </section>
+          <!-- Tactile Dropzone -->
+          <label id="dropzone" class="group relative flex flex-col items-center justify-center border-2 border-dashed border-slate-300/90 dark:border-slate-700 rounded-2xl px-6 py-8 cursor-pointer hover:border-blue-500 hover:bg-blue-50/40 dark:hover:bg-blue-500/5 transition-all duration-200 text-center">
+            <input id="fileInput" type="file" multiple class="hidden" />
+            <div class="w-13 h-13 p-3 rounded-2xl bg-white dark:bg-slate-800 text-blue-600 dark:text-blue-400 shadow-md shadow-blue-900/5 border border-black/[0.06] dark:border-white/[0.08] flex items-center justify-center mb-3.5 transition-transform duration-200 group-hover:-translate-y-1">
+              <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/>
+                <path d="M12 12v9"/>
+                <path d="m16 16-4-4-4 4"/>
+              </svg>
+            </div>
+            <p class="font-semibold text-sm text-ink-900 dark:text-slate-100">
+              Click to browse, drag &amp; drop, or press
+              <kbd class="font-mono px-1.5 py-0.5 ml-0.5 rounded-md bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-[11px] font-semibold text-ink-700 dark:text-slate-200 shadow-2xs">Ctrl+V</kbd>
+            </p>
+            <p class="text-xs text-ink-400 dark:text-slate-400 mt-1.5">
+              PDFs, images, docs, archives &bull; Executables (.exe, .bat, .sh, .msi) blocked
+            </p>
+          </label>
+
+          <!-- Storage Quota Meter -->
+          <div class="mt-4 bg-paper-50 dark:bg-slate-950/60 rounded-2xl px-4 py-3 border border-black/[0.05] dark:border-white/[0.06]">
+            <div class="flex justify-between items-center text-xs mb-2">
+              <span class="font-semibold text-ink-700 dark:text-slate-300">Transfer Capacity</span>
+              <span id="quotaText" class="font-mono font-semibold text-ink-500 dark:text-slate-400">0.00 / 50 MB used</span>
+            </div>
+            <div class="w-full h-2 bg-paper-200 dark:bg-slate-800 rounded-full overflow-hidden">
+              <div id="quotaBar" class="h-full bg-gradient-to-r from-blue-600 to-indigo-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <!-- Selected Files List -->
+          <ul id="selectedList" class="mt-3 space-y-2 text-sm"></ul>
+
+          <!-- Text / Snippet Area -->
+          <div class="mt-4">
+            <label for="textInput" class="block text-xs font-semibold text-ink-700 dark:text-slate-300 mb-1.5 ml-0.5">
+              Shared Text, Link, or Code <span class="font-normal text-ink-400">(optional)</span>
+            </label>
+            <textarea id="textInput" rows="3" placeholder="Paste a URL, terminal command, note, or code snippet..." class="w-full rounded-2xl p-3.5 text-sm bg-paper-50 dark:bg-slate-950/80 text-ink-900 dark:text-slate-100 placeholder:text-ink-400 dark:placeholder:text-slate-500 border border-black/[0.08] dark:border-white/[0.09] focus:bg-white dark:focus:bg-slate-950 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 focus:outline-none transition"></textarea>
+          </div>
+
+          <!-- Drop Options Tray -->
+          <div class="mt-4 space-y-3">
+            <!-- Styled Toggle Switch for Keep File -->
+            <label class="flex items-center justify-between gap-3 cursor-pointer px-4 py-3 rounded-2xl bg-paper-50 dark:bg-slate-950/60 border border-black/[0.06] dark:border-white/[0.07] hover:border-blue-300 dark:hover:border-blue-500/40 transition">
+              <div class="text-xs">
+                <div class="font-semibold text-ink-900 dark:text-slate-100">Keep for multiple downloads</div>
+                <div class="text-ink-500 dark:text-slate-400 mt-0.5">Recommended — stays available until you click Delete</div>
+              </div>
+              <div class="relative inline-flex items-center shrink-0">
+                <input id="keepToggle" type="checkbox" checked class="sr-only" />
+                <div class="toggle-track w-10 h-6 bg-slate-300 dark:bg-slate-700 rounded-full p-0.5">
+                  <div class="toggle-thumb w-5 h-5 bg-white rounded-full shadow-sm"></div>
+                </div>
+              </div>
+            </label>
+
+            <!-- Custom Code & Password Inputs -->
+            <div class="grid sm:grid-cols-2 gap-3">
+              <div class="relative">
+                <span class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-400">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="9" x2="20" y2="9"/><line x1="4" y1="15" x2="20" y2="15"/><line x1="10" y1="3" x2="8" y2="21"/><line x1="16" y1="3" x2="14" y2="21"/></svg>
+                </span>
+                <input id="customCode" type="text" placeholder="Custom word / PIN (optional)" class="w-full rounded-xl pl-10 pr-3.5 py-2.5 text-xs font-medium bg-paper-50 dark:bg-slate-950/80 border border-black/[0.08] dark:border-white/[0.09] placeholder:text-ink-400 focus:bg-white dark:focus:bg-slate-950 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 focus:outline-none transition" />
+              </div>
+
+              <div class="relative">
+                <span class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-400">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                </span>
+                <input id="passwordInput" type="password" placeholder="Password lock (optional)" class="w-full rounded-xl pl-10 pr-3.5 py-2.5 text-xs font-medium bg-paper-50 dark:bg-slate-950/80 border border-black/[0.08] dark:border-white/[0.09] placeholder:text-ink-400 focus:bg-white dark:focus:bg-slate-950 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 focus:outline-none transition" />
+              </div>
+            </div>
+          </div>
+
+          <p id="sendError" class="hidden mt-3 text-xs text-rose-600 dark:text-rose-400 font-semibold bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/20 rounded-xl px-3.5 py-2.5"></p>
+
+          <!-- Upload Progress -->
+          <div id="progressWrap" class="hidden mt-4 p-3.5 rounded-2xl bg-blue-50/70 dark:bg-blue-500/10 border border-blue-200/70 dark:border-blue-500/20">
+            <div class="w-full h-2 bg-blue-100 dark:bg-slate-800 rounded-full overflow-hidden">
+              <div id="progressBar" class="h-full bg-blue-600 rounded-full transition-all duration-200" style="width: 0%"></div>
+            </div>
+            <p id="progressText" class="text-xs font-medium text-blue-700 dark:text-blue-300 mt-2">Uploading...</p>
+          </div>
+
+          <!-- Primary CTA -->
+          <button id="uploadBtn" class="mt-5 w-full py-3.5 px-5 rounded-2xl bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-semibold text-sm shadow-lg shadow-blue-600/25 flex items-center justify-center gap-2 transition">
+            <span>Upload &amp; Generate PIN</span>
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+          </button>
+        </section>
+
+        <!-- RECEIVE PANEL (5 Columns) -->
+        <section class="lg:col-span-5 flex flex-col gap-5">
+          <div class="studio-card rounded-3xl p-5 sm:p-7">
+            <div class="flex items-center gap-3 mb-5">
+              <div class="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center border border-emerald-100 dark:border-emerald-500/20">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                  <polyline points="7 10 12 15 17 10"/>
+                  <line x1="12" y1="15" x2="12" y2="3"/>
+                </svg>
+              </div>
+              <div>
+                <h2 class="font-display font-bold text-xl tracking-tight text-ink-900 dark:text-white leading-tight">Receive a Drop</h2>
+                <p class="text-xs text-ink-500 dark:text-slate-400">Enter a PIN or custom word from any device</p>
+              </div>
+            </div>
+
+            <div class="relative">
+              <input id="pinInput" type="text" placeholder="4829" autocomplete="off" class="w-full font-mono text-center tracking-[0.26em] font-bold text-3xl rounded-2xl py-5 px-4 bg-paper-50 dark:bg-slate-950/80 text-ink-900 dark:text-white placeholder:text-slate-300 dark:placeholder:text-slate-700 border-2 border-black/[0.08] dark:border-white/[0.09] focus:bg-white dark:focus:bg-slate-950 focus:border-blue-600 focus:ring-4 focus:ring-blue-500/10 focus:outline-none transition" />
+            </div>
+
+            <p id="receiveError" class="hidden mt-3 text-xs text-rose-600 dark:text-rose-400 font-semibold text-center bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/20 rounded-xl px-3 py-2"></p>
+
+            <button id="openBtn" class="mt-4 w-full py-3.5 px-5 rounded-2xl bg-ink-900 hover:bg-ink-700 dark:bg-blue-600 dark:hover:bg-blue-500 text-white font-semibold text-sm shadow-md shadow-ink-900/15 transition">
+              Open Drop
+            </button>
+
+            <!-- Recent Drops Shelf -->
+            <div id="recentWrap" class="hidden mt-6 pt-5 border-t border-black/[0.06] dark:border-white/[0.08]">
+              <div class="flex items-center justify-between mb-2.5">
+                <span class="text-xs font-semibold text-ink-500 dark:text-slate-400">Recent on this device</span>
+                <button id="clearRecentBtn" class="text-[11px] font-semibold text-ink-400 hover:text-rose-600 transition">Clear all</button>
+              </div>
+              <div id="recentList" class="flex flex-wrap gap-2"></div>
+            </div>
+          </div>
+
+          <!-- Editorial Feature Highlights Card -->
+          <div class="studio-card rounded-3xl p-5 space-y-3.5">
+            <div class="flex items-start gap-3">
+              <div class="w-8 h-8 rounded-xl bg-amber-50 dark:bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 border border-amber-200/60 dark:border-amber-500/20">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              </div>
+              <div>
+                <h3 class="text-xs font-bold text-ink-900 dark:text-white">No 15-minute expiration</h3>
+                <p class="text-xs text-ink-500 dark:text-slate-400 mt-0.5 leading-relaxed">Your drops stay online in Supabase until you decide to remove them.</p>
+              </div>
+            </div>
+
+            <div class="border-t border-black/[0.05] dark:border-white/[0.06]"></div>
+
+            <div class="flex items-start gap-3">
+              <div class="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 border border-indigo-200/60 dark:border-indigo-500/20">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+              </div>
+              <div>
+                <h3 class="text-xs font-bold text-ink-900 dark:text-white">Full manual control</h3>
+                <p class="text-xs text-ink-500 dark:text-slate-400 mt-0.5 leading-relaxed">After every download, choose to keep the drop for another device or wipe it instantly.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </div>
     </main>
 
-    <!-- READY VIEW -->
-    <section id="readyView" class="hidden max-w-md mx-auto glass-card bg-white/90 dark:bg-slate-900/80 rounded-2xl p-7 border border-slate-200 dark:border-slate-800 text-center shadow-xl anim-enter">
-      <div class="w-14 h-14 mx-auto rounded-full bg-emerald-500/15 text-emerald-500 flex items-center justify-center text-2xl mb-3">✓</div>
-      <h2 class="font-semibold text-xl">Ready to Receive!</h2>
-      <p id="readyExpiryText" class="text-xs text-emerald-600 dark:text-emerald-400 mt-1">Stored permanently in Supabase until deleted</p>
+    <!-- READY VIEW (Digital Transfer Ticket) -->
+    <section id="readyView" class="hidden max-w-md mx-auto studio-card rounded-3xl p-7 sm:p-8 text-center anim-enter overflow-hidden">
+      <div class="w-14 h-14 mx-auto rounded-2xl bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-200/80 dark:border-emerald-500/25 flex items-center justify-center mb-4 shadow-sm">
+        <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+      </div>
+      <h2 class="font-display font-extrabold text-2xl tracking-tight text-ink-900 dark:text-white">Ready to Receive!</h2>
+      <p id="readyExpiryText" class="text-xs font-semibold text-emerald-600 dark:text-emerald-400 mt-1.5">Stored permanently in Supabase until deleted</p>
 
-      <div class="my-5 p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/90 border border-slate-200 dark:border-slate-800">
-        <p class="text-xs text-slate-500 mb-1">Drop PIN / Code</p>
-        <div class="flex items-center justify-center gap-3">
-          <span id="readyPin" class="text-4xl font-bold tracking-widest">----</span>
-          <button id="copyPinBtn" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-blue-600 hover:bg-blue-500 text-white transition">Copy</button>
+      <!-- Giant PIN Display -->
+      <div class="my-6 p-5 rounded-2xl bg-paper-50 dark:bg-slate-950/90 border border-black/[0.07] dark:border-white/[0.09]">
+        <p class="text-[11px] font-semibold uppercase tracking-wider text-ink-400 mb-2">Drop PIN / Code</p>
+        <div class="flex items-center justify-center gap-3 flex-wrap">
+          <span id="readyPin" class="font-mono text-4xl font-bold tracking-[0.16em] text-ink-900 dark:text-white">----</span>
+          <button id="copyPinBtn" class="px-3.5 py-1.5 text-xs font-semibold rounded-xl bg-blue-600 hover:bg-blue-700 text-white shadow-sm transition">
+            Copy
+          </button>
         </div>
       </div>
 
-      <div id="qrcode" class="flex justify-center my-4 bg-white p-3.5 rounded-2xl inline-block shadow-sm"></div>
+      <!-- Ticket Perforated Divider -->
+      <div class="ticket-divider my-6"></div>
 
-      <div class="flex gap-2.5 mt-3">
-        <button id="copyLinkBtn" class="flex-1 py-2.5 rounded-xl bg-slate-200/80 dark:bg-slate-800 hover:bg-slate-300/70 dark:hover:bg-slate-700 text-sm font-medium transition">Copy Link</button>
-        <button id="readyDeleteBtn" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-medium transition">Delete Now</button>
+      <!-- Framed QR Code -->
+      <div class="flex flex-col items-center">
+        <div class="p-4 rounded-2xl bg-white border border-black/[0.08] shadow-sm inline-block">
+          <div id="qrcode" class="flex justify-center"></div>
+        </div>
+        <p class="text-[11px] text-ink-400 mt-2.5">Scan with any phone camera to open instantly</p>
       </div>
-      <a href="/" class="inline-block mt-5 text-xs text-blue-500 hover:underline">← Send another file</a>
+
+      <!-- Action Buttons -->
+      <div class="flex gap-2.5 mt-6">
+        <button id="copyLinkBtn" class="flex-1 py-3 rounded-xl bg-paper-100 hover:bg-paper-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-ink-900 dark:text-white text-sm font-semibold border border-black/[0.06] dark:border-white/[0.08] transition">
+          Copy Link
+        </button>
+        <button id="readyDeleteBtn" class="flex-1 py-3 rounded-xl bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white dark:bg-rose-500/15 dark:hover:bg-rose-600 dark:text-rose-400 dark:hover:text-white text-sm font-semibold border border-rose-200/80 dark:border-rose-500/25 transition">
+          Delete Now
+        </button>
+      </div>
+
+      <a href="/" class="inline-flex items-center gap-1.5 mt-6 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline">
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+        Send another file
+      </a>
     </section>
 
     <!-- DOWNLOAD VIEW -->
-    <section id="downloadView" class="hidden max-w-2xl mx-auto glass-card bg-white/90 dark:bg-slate-900/80 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-xl anim-enter">
-      <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+    <section id="downloadView" class="hidden max-w-2xl mx-auto studio-card rounded-3xl p-6 sm:p-8 anim-enter">
+      <div class="flex flex-wrap items-center justify-between gap-3 pb-5 mb-5 border-b border-black/[0.06] dark:border-white/[0.08]">
         <div>
-          <h2 class="font-semibold text-xl">Drop: <span id="dlCode" class="text-blue-500"></span></h2>
-          <p id="dlStatus" class="text-xs text-slate-500 dark:text-slate-400"></p>
+          <div class="inline-flex items-center gap-2">
+            <span class="text-xs font-semibold uppercase tracking-wider text-ink-400">Drop Vault</span>
+            <span id="dlCode" class="font-mono font-bold text-lg px-2.5 py-0.5 rounded-lg bg-blue-50 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300 border border-blue-200/60 dark:border-blue-500/25"></span>
+          </div>
+          <p id="dlStatus" class="text-xs text-ink-500 dark:text-slate-400 mt-1.5"></p>
         </div>
-        <button id="dlDeleteBtn" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold transition">
+        <button id="dlDeleteBtn" class="px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-600 text-rose-600 hover:text-white dark:bg-rose-500/15 dark:hover:bg-rose-600 dark:text-rose-400 dark:hover:text-white text-xs font-semibold border border-rose-200/80 dark:border-rose-500/25 transition">
           Delete Permanently
         </button>
       </div>
 
       <!-- Post-Download Keep/Delete Prompt -->
-      <div id="postDownloadBanner" class="hidden mb-4 p-4 rounded-xl bg-blue-500/10 border border-blue-500/30 flex flex-wrap items-center justify-between gap-3 anim-enter">
+      <div id="postDownloadBanner" class="hidden mb-5 p-4 rounded-2xl bg-blue-50/90 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/30 flex flex-wrap items-center justify-between gap-3 anim-enter">
         <div class="text-xs">
-          <p class="font-semibold text-blue-600 dark:text-blue-300">Download started — what should happen to this drop?</p>
-          <p class="text-slate-500 dark:text-slate-400">Keep it in Supabase for another device, or remove it now.</p>
+          <p class="font-bold text-blue-800 dark:text-blue-200">Download started — keep or remove this drop?</p>
+          <p class="text-blue-700/75 dark:text-slate-400 mt-0.5">Keep it in Supabase for another device, or wipe it permanently now.</p>
         </div>
         <div class="flex gap-2">
-          <button id="keepDropBtn" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium transition">
+          <button id="keepDropBtn" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs transition">
             Keep for Next Download
           </button>
-          <button id="confirmDeleteBtn" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-medium transition">
+          <button id="confirmDeleteBtn" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold shadow-xs transition">
             Delete File
           </button>
         </div>
       </div>
 
-      <div id="passwordGate" class="hidden mb-4 p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
-        <p class="text-sm font-medium mb-2">🔒 This drop is password protected</p>
+      <!-- Password Unlock Gate -->
+      <div id="passwordGate" class="hidden mb-5 p-5 rounded-2xl bg-paper-50 dark:bg-slate-950/90 border border-black/[0.08] dark:border-white/[0.09]">
+        <div class="flex items-center gap-2 text-sm font-bold text-ink-900 dark:text-white mb-3">
+          <svg class="w-4 h-4 text-blue-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          This drop is password protected
+        </div>
         <div class="flex gap-2">
-          <input id="unlockPass" type="password" placeholder="Enter password" class="flex-1 rounded-xl px-3 py-2 text-sm bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700" />
-          <button id="unlockBtn" class="px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-medium">Unlock</button>
+          <input id="unlockPass" type="password" placeholder="Enter password to unlock" class="flex-1 rounded-xl px-3.5 py-2.5 text-sm bg-white dark:bg-slate-900 border border-black/[0.1] dark:border-white/[0.1] focus:border-blue-600 focus:ring-4 focus:ring-blue-500/10 focus:outline-none" />
+          <button id="unlockBtn" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition">Unlock</button>
         </div>
-        <p id="unlockErr" class="hidden text-xs text-rose-500 mt-2"></p>
+        <p id="unlockErr" class="hidden text-xs font-semibold text-rose-600 dark:text-rose-400 mt-2.5"></p>
       </div>
 
-      <div id="dlTextWrap" class="hidden mb-4">
-        <div class="flex justify-between items-center mb-1.5">
-          <span class="text-xs font-medium text-slate-500">Shared Text / Code</span>
-          <button id="copyTextBtn" class="text-xs text-blue-500 hover:underline">Copy Text</button>
+      <!-- Shared Text / Code Block -->
+      <div id="dlTextWrap" class="hidden mb-5">
+        <div class="flex justify-between items-center mb-2">
+          <span class="text-xs font-semibold text-ink-500 dark:text-slate-400">Shared Text / Code</span>
+          <button id="copyTextBtn" class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 dark:bg-blue-500/15 dark:hover:bg-blue-500/25 text-xs font-semibold text-blue-700 dark:text-blue-300 transition">
+            Copy Text
+          </button>
         </div>
-        <pre id="dlText" class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm whitespace-pre-wrap break-words"></pre>
+        <pre id="dlText" class="font-mono p-4 rounded-2xl bg-paper-50 dark:bg-slate-950 border border-black/[0.07] dark:border-white/[0.08] text-xs sm:text-sm text-ink-900 dark:text-slate-200 whitespace-pre-wrap break-words leading-relaxed"></pre>
       </div>
 
+      <!-- Files List -->
       <div id="dlFilesWrap" class="space-y-2.5"></div>
 
-      <button id="downloadAllBtn" class="hidden mt-4 w-full py-3 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-600 text-white font-semibold text-sm transition">
+      <!-- Download All CTA -->
+      <button id="downloadAllBtn" class="hidden mt-5 w-full py-3.5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm shadow-lg shadow-blue-600/20 transition">
         Download All Files
       </button>
-      <a href="/" class="block mt-5 text-center text-xs text-blue-500 hover:underline">← Back to LabDrop</a>
+
+      <div class="mt-6 text-center">
+        <a href="/" class="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+          Back to LabDrop
+        </a>
+      </div>
     </section>
+
+    <!-- Minimal Footer -->
+    <footer class="mt-10 text-center text-xs text-ink-400 dark:text-slate-500">
+      Built for fast, clean, ad-free transfers.
+    </footer>
   </div>
 
-  <!-- Lightbox Modal -->
-  <div id="lightbox" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" onclick="this.classList.add('hidden')">
-    <img id="lightboxImg" src="" alt="Preview" class="max-h-[88vh] max-w-[92vw] rounded-2xl shadow-2xl" />
+  <!-- Lightbox Modal for Image Previews -->
+  <div id="lightbox" class="hidden fixed inset-0 z-50 bg-ink-900/80 backdrop-blur-md flex items-center justify-center p-4" onclick="this.classList.add('hidden')">
+    <button type="button" aria-label="Close preview" class="absolute top-5 right-5 w-10 h-10 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-lg font-bold transition">✕</button>
+    <img id="lightboxImg" src="" alt="Preview" class="max-h-[86vh] max-w-[92vw] rounded-2xl shadow-2xl border border-white/10" onclick="event.stopPropagation()" />
   </div>
 
   <script>
+    // Configuration & State
     let MAX_BYTES = 50 * 1024 * 1024;
     let settingsReady;
     const BLOCKED = [".exe", ".bat", ".sh", ".cmd", ".msi", ".vbs"];
@@ -350,13 +593,38 @@
     const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({
       "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
     }[char]));
+
+    // Safe clipboard copy helper with execCommand fallback for iframe compatibility
+    async function copyToClipboard(text) {
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+          return true;
+        }
+      } catch (_) {}
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.left = "-9999px";
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        ta.remove();
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    // Load public site configuration
     async function loadPublicSettings() {
       try {
         const response = await fetch("/api/admin?publicSettings=1");
         if (!response.ok) throw new Error("Could not load site settings.");
         const settings = await response.json();
         const title = settings.title || "LabDrop";
-        const subtitle = settings.subtitle || "";
+        const subtitle = settings.subtitle || "Supabase Storage • No Auto-Expiry";
         document.title = `${title} — Persistent Ad-Free File Drop`;
         $("siteTitle").textContent = title;
         $("siteSubtitle").textContent = subtitle;
@@ -377,32 +645,38 @@
         console.error(error);
       }
     }
-    const iconFor = (name = "") => {
+
+    // Clean badge icon & color per file type
+    const badgeFor = (name = "") => {
       const n = name.toLowerCase();
-      if (n.match(/\.(png|jpg|jpeg|gif|webp)$/)) return "🖼️";
-      if (n.endsWith(".pdf")) return "📄";
-      if (n.match(/\.(zip|rar|7z)$/)) return "🗜️";
-      if (n.match(/\.(mp4|mov|webm)$/)) return "🎬";
-      return "📎";
+      if (n.match(/\.(png|jpg|jpeg|gif|webp|svg)$/)) return { label: "IMG", cls: "bg-pink-50 text-pink-600 border-pink-200/70 dark:bg-pink-500/15 dark:text-pink-300 dark:border-pink-500/25" };
+      if (n.endsWith(".pdf")) return { label: "PDF", cls: "bg-rose-50 text-rose-600 border-rose-200/70 dark:bg-rose-500/15 dark:text-rose-300 dark:border-rose-500/25" };
+      if (n.match(/\.(zip|rar|7z|tar|gz)$/)) return { label: "ZIP", cls: "bg-amber-50 text-amber-700 border-amber-200/70 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/25" };
+      if (n.match(/\.(mp4|mov|webm|mkv)$/)) return { label: "VID", cls: "bg-purple-50 text-purple-600 border-purple-200/70 dark:bg-purple-500/15 dark:text-purple-300 dark:border-purple-500/25" };
+      if (n.match(/\.(doc|docx|txt|md)$/)) return { label: "DOC", cls: "bg-blue-50 text-blue-600 border-blue-200/70 dark:bg-blue-500/15 dark:text-blue-300 dark:border-blue-500/25" };
+      return { label: "FILE", cls: "bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700" };
     };
 
+    // Toast notification system
     function toast(msg, tone = "info") {
-      const colors = {
-        info: "bg-slate-900 text-white border-slate-700",
+      const styles = {
+        info: "bg-ink-900 text-white border-white/10",
         success: "bg-emerald-600 text-white border-emerald-500",
         error: "bg-rose-600 text-white border-rose-500",
       };
       const el = document.createElement("div");
-      el.className = `px-4 py-2.5 rounded-xl text-xs font-medium border shadow-lg anim-enter ${colors[tone] || colors.info}`;
+      el.className = `px-4 py-3 rounded-2xl text-xs font-semibold border shadow-xl pointer-events-auto flex items-center gap-2 ${styles[tone] || styles.info}`;
       el.textContent = msg;
       $("toastWrap").appendChild(el);
       setTimeout(() => {
         el.style.opacity = "0";
-        el.style.transition = "opacity 0.25s ease";
-        setTimeout(() => el.remove(), 260);
-      }, 2400);
+        el.style.transform = "translateY(6px)";
+        el.style.transition = "all 240ms ease";
+        setTimeout(() => el.remove(), 250);
+      }, 2600);
     }
 
+    // Recent drops persistence
     function saveRecent(code) {
       if (!code) return;
       const list = JSON.parse(localStorage.getItem("labdrop_recent") || "[]").filter((c) => c !== code);
@@ -416,7 +690,10 @@
       if (!list.length) return $("recentWrap").classList.add("hidden");
       $("recentWrap").classList.remove("hidden");
       $("recentList").innerHTML = list
-        .map((c) => `<button onclick="openDrop('${c}')" class="px-2.5 py-1 rounded-lg text-xs font-mono bg-slate-100 dark:bg-slate-800 hover:bg-blue-500/20 hover:text-blue-400 transition">${c}</button>`)
+        .map((c) => {
+          const safe = escapeHtml(c);
+          return `<button onclick="openDrop('${safe}')" class="px-3 py-1.5 rounded-xl text-xs font-mono font-semibold bg-paper-100 dark:bg-slate-800 text-ink-700 dark:text-slate-200 border border-black/[0.06] dark:border-white/[0.08] hover:border-blue-400 hover:text-blue-600 dark:hover:text-blue-400 transition">${safe}</button>`;
+        })
         .join("");
     }
 
@@ -428,11 +705,14 @@
     };
     renderRecent();
 
+    // Theme Toggle (Light theme default)
     $("themeToggle").onclick = () => {
       const isDark = document.documentElement.classList.toggle("dark");
-      $("themeToggle").textContent = isDark ? "☀️ Light" : "🌙 Dark";
+      $("themeIcon").textContent = isDark ? "☀️" : "🌙";
+      $("themeLabel").textContent = isDark ? "Light" : "Dark";
     };
 
+    // File selection & validation
     function addFiles(list) {
       $("sendError").classList.add("hidden");
       for (const f of list) {
@@ -447,19 +727,27 @@
 
     function renderSelected() {
       const total = selectedFiles.reduce((s, f) => s + f.size, 0);
-      $("quotaText").textContent = `${fmtMB(total)} / ${Math.round(MAX_BYTES / (1024 * 1024))} MB used`;
+      const maxMB = Math.round(MAX_BYTES / (1024 * 1024));
+      $("quotaText").textContent = `${fmtMB(total)} / ${maxMB} MB used`;
       $("quotaBar").style.width = `${Math.min(100, (total / MAX_BYTES) * 100)}%`;
-      $("quotaBar").className = `h-full transition-all duration-300 ${total > MAX_BYTES ? "bg-rose-500" : "bg-gradient-to-r from-blue-600 to-cyan-500"}`;
+      $("quotaBar").className = `h-full rounded-full transition-all duration-300 ${total > MAX_BYTES ? "bg-rose-500" : "bg-gradient-to-r from-blue-600 to-indigo-500"}`;
+
       $("selectedList").innerHTML = selectedFiles
-        .map(
-          (f, i) => `
-          <li class="flex items-center justify-between px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 anim-enter">
-            <span class="truncate pr-2">${iconFor(f.name)} ${escapeHtml(f.name)} <span class="text-xs text-slate-400">(${fmtMB(f.size)} MB)</span></span>
-            <button onclick="removeFile(${i})" class="text-xs text-rose-500 hover:underline">Remove</button>
-          </li>`
-        )
+        .map((f, i) => {
+          const b = badgeFor(f.name);
+          return `
+            <li class="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-2xl bg-paper-50 dark:bg-slate-950/70 border border-black/[0.06] dark:border-white/[0.08] anim-enter">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="font-mono text-[10px] font-bold px-2 py-0.5 rounded-md border shrink-0 ${b.cls}">${b.label}</span>
+                <span class="truncate text-xs sm:text-sm font-medium text-ink-900 dark:text-slate-100">${escapeHtml(f.name)}</span>
+                <span class="font-mono text-[11px] text-ink-400 shrink-0">${fmtMB(f.size)} MB</span>
+              </div>
+              <button type="button" onclick="removeFile(${i})" class="text-xs font-semibold text-ink-400 hover:text-rose-600 px-2 py-1 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-500/10 transition shrink-0">Remove</button>
+            </li>`;
+        })
         .join("");
     }
+
     window.removeFile = (i) => {
       selectedFiles.splice(i, 1);
       renderSelected();
@@ -470,23 +758,34 @@
       $(id).classList.remove("hidden");
     }
 
+    // Drag & Drop + Paste Listeners
     $("fileInput").onchange = (e) => addFiles(e.target.files);
     const dz = $("dropzone");
-    dz.ondragover = (e) => { e.preventDefault(); dz.classList.add("border-blue-500", "bg-blue-500/10"); };
-    dz.ondragleave = () => dz.classList.remove("border-blue-500", "bg-blue-500/10");
-    dz.ondrop = (e) => { e.preventDefault(); dz.classList.remove("border-blue-500", "bg-blue-500/10"); addFiles(e.dataTransfer.files); };
+    dz.ondragover = (e) => { e.preventDefault(); dz.classList.add("drop-active"); };
+    dz.ondragleave = () => dz.classList.remove("drop-active");
+    dz.ondrop = (e) => {
+      e.preventDefault();
+      dz.classList.remove("drop-active");
+      addFiles(e.dataTransfer.files);
+    };
     window.addEventListener("paste", (e) => {
       const files = [...(e.clipboardData?.files || [])];
       if (files.length) addFiles(files);
     });
 
+    // ESC closes lightbox
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") $("lightbox").classList.add("hidden");
+    });
+
+    // Upload Workflow
     $("uploadBtn").onclick = async () => {
       $("sendError").classList.add("hidden");
       await settingsReady;
       const total = selectedFiles.reduce((s, f) => s + f.size, 0);
       if (total > MAX_BYTES) return showErr("sendError", `Total size exceeds ${Math.round(MAX_BYTES / (1024 * 1024))} MB limit.`);
       const text = $("textInput").value.trim();
-      if (!selectedFiles.length && !text) return showErr("sendError", "Add at least one file or some text.");
+      if (!selectedFiles.length && !text) return showErr("sendError", "Add at least one file or enter some text.");
 
       $("uploadBtn").disabled = true;
       $("progressWrap").classList.remove("hidden");
@@ -511,7 +810,7 @@
         const uploadList = data.uploadFiles || [];
         for (let i = 0; i < uploadList.length; i++) {
           const uf = uploadList[i];
-          $("progressText").textContent = `Uploading ${i + 1} / ${uploadList.length}: ${uf.name}`;
+          $("progressText").textContent = `Uploading ${i + 1} of ${uploadList.length}: ${uf.name}`;
           const putRes = await fetch(uf.uploadUrl, {
             method: "PUT",
             headers: { "Content-Type": uf.type || "application/octet-stream" },
@@ -532,11 +831,14 @@
         const shareUrl = `${location.origin}/${data.code}`;
 
         $("qrcode").innerHTML = "";
-        new QRCode($("qrcode"), { text: shareUrl, width: 150, height: 150 });
+        new QRCode($("qrcode"), { text: shareUrl, width: 152, height: 152, colorDark: "#14161F", colorLight: "#FFFFFF" });
 
-        $("copyPinBtn").onclick = () => { navigator.clipboard.writeText(data.code); toast("PIN copied", "success"); };
-        $("copyLinkBtn").onclick = () => {
-          navigator.clipboard.writeText(shareUrl);
+        $("copyPinBtn").onclick = async () => {
+          await copyToClipboard(data.code);
+          toast("PIN copied to clipboard", "success");
+        };
+        $("copyLinkBtn").onclick = async () => {
+          await copyToClipboard(shareUrl);
           toast("Share link copied", "success");
         };
         $("readyDeleteBtn").onclick = () => wipeDrop(data.code);
@@ -554,111 +856,134 @@
       $("lightbox").classList.remove("hidden");
     };
 
+    // Open & Receive Drop
     window.openDrop = async function openDrop(code, password = "") {
+      if (!code) return showErr("receiveError", "Please enter a PIN or custom code.");
       $("receiveError").classList.add("hidden");
-      const res = await fetch("/api/get", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code, password }),
-      });
-      const data = await res.json();
 
-      if (res.status === 401 || res.status === 403) {
+      try {
+        const res = await fetch("/api/get", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ code, password }),
+        });
+        const data = await res.json();
+
+        if (res.status === 401 || res.status === 403) {
+          $("homeView").classList.add("hidden");
+          $("downloadView").classList.remove("hidden");
+          $("dlCode").textContent = code;
+          $("passwordGate").classList.remove("hidden");
+          if (password) showErr("unlockErr", data.error);
+          $("unlockBtn").onclick = () => openDrop(code, $("unlockPass").value);
+          return;
+        }
+
+        if (!res.ok) {
+          showErr("receiveError", data.error || "Drop not found.");
+          toast(data.error || "Drop not found", "error");
+          return;
+        }
+
+        currentCode = data.code;
+        currentFiles = data.files || [];
+        saveRecent(data.code);
+
         $("homeView").classList.add("hidden");
-        $("downloadView").classList.remove("hidden");
-        $("dlCode").textContent = code;
-        $("passwordGate").classList.remove("hidden");
-        if (password) showErr("unlockErr", data.error);
-        $("unlockBtn").onclick = () => openDrop(code, $("unlockPass").value);
-        return;
-      }
-
-      if (!res.ok) {
-        showErr("receiveError", data.error || "Drop not found.");
-        toast(data.error || "Drop not found", "error");
-        return;
-      }
-
-      currentCode = data.code;
-      currentFiles = data.files || [];
-      saveRecent(data.code);
-
-      $("homeView").classList.add("hidden");
-      $("passwordGate").classList.add("hidden");
-      $("postDownloadBanner").classList.add("hidden");
-      $("downloadView").classList.remove("hidden");
-      $("dlCode").textContent = data.code;
-      $("dlStatus").textContent = "Persistent drop • No timer • Choose to keep or delete after download";
-
-      if (data.text) {
-        $("dlTextWrap").classList.remove("hidden");
-        $("dlText").textContent = data.text;
-        $("copyTextBtn").onclick = () => {
-          navigator.clipboard.writeText(data.text);
-          toast("Text copied", "success");
-        };
-      }
-
-      $("dlFilesWrap").innerHTML = currentFiles
-        .map(
-          (f) => `
-          <div class="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 hover:border-blue-500/40 transition">
-            <div class="flex items-center gap-3 min-w-0">
-              ${
-                f.type && f.type.startsWith("image/")
-                  ? `<img src="${f.downloadUrl}" onclick="previewImage('${f.downloadUrl}')" class="w-11 h-11 object-cover rounded-lg cursor-zoom-in" />`
-                  : `<span class="text-2xl">${iconFor(f.name)}</span>`
-              }
-              <div class="min-w-0">
-                <p class="text-sm font-medium truncate">${escapeHtml(f.name)}</p>
-                <p class="text-xs text-slate-400">${fmtMB(f.size)} MB</p>
-              </div>
-            </div>
-            <a href="${f.downloadUrl}" download="${escapeHtml(f.name)}" onclick="promptRetention()" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold shrink-0 transition">
-              Download
-            </a>
-          </div>`
-        )
-        .join("");
-
-      if (currentFiles.length > 1) {
-        $("downloadAllBtn").classList.remove("hidden");
-        $("downloadAllBtn").onclick = () => {
-          currentFiles.forEach((f, i) => setTimeout(() => window.open(f.downloadUrl, "_blank"), i * 350));
-          promptRetention();
-        };
-      }
-
-      $("dlDeleteBtn").onclick = () => wipeDrop(currentCode);
-      $("keepDropBtn").onclick = () => {
+        $("passwordGate").classList.add("hidden");
         $("postDownloadBanner").classList.add("hidden");
-        toast("Drop kept in Supabase for next download", "success");
-      };
-      $("confirmDeleteBtn").onclick = () => wipeDrop(currentCode);
+        $("downloadView").classList.remove("hidden");
+        $("dlCode").textContent = data.code;
+        $("dlStatus").textContent = "Persistent drop • No timer • Choose to keep or delete after download";
+
+        if (data.text) {
+          $("dlTextWrap").classList.remove("hidden");
+          $("dlText").textContent = data.text;
+          $("copyTextBtn").onclick = async () => {
+            await copyToClipboard(data.text);
+            toast("Text copied to clipboard", "success");
+          };
+        } else {
+          $("dlTextWrap").classList.add("hidden");
+        }
+
+        $("dlFilesWrap").innerHTML = currentFiles
+          .map((f) => {
+            const b = badgeFor(f.name);
+            const safeName = escapeHtml(f.name);
+            return `
+              <div class="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-paper-50 dark:bg-slate-950/75 border border-black/[0.06] dark:border-white/[0.08] hover:border-blue-400/60 transition">
+                <div class="flex items-center gap-3 min-w-0">
+                  ${
+                    f.type && f.type.startsWith("image/")
+                      ? `<img src="${f.downloadUrl}" onclick="previewImage('${f.downloadUrl}')" alt="${safeName}" class="w-11 h-11 object-cover rounded-xl cursor-zoom-in border border-black/[0.08] shrink-0" />`
+                      : `<span class="w-11 h-11 rounded-xl font-mono text-[11px] font-bold flex items-center justify-center border shrink-0 ${b.cls}">${b.label}</span>`
+                  }
+                  <div class="min-w-0">
+                    <p class="text-sm font-semibold text-ink-900 dark:text-slate-100 truncate">${safeName}</p>
+                    <p class="font-mono text-xs text-ink-400 mt-0.5">${fmtMB(f.size)} MB</p>
+                  </div>
+                </div>
+                <a href="${f.downloadUrl}" download="${safeName}" onclick="promptRetention()" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold shrink-0 shadow-xs transition">
+                  Download
+                </a>
+              </div>`;
+          })
+          .join("");
+
+        if (currentFiles.length > 1) {
+          $("downloadAllBtn").classList.remove("hidden");
+          $("downloadAllBtn").onclick = () => {
+            currentFiles.forEach((f, i) => setTimeout(() => window.open(f.downloadUrl, "_blank"), i * 350));
+            promptRetention();
+          };
+        } else {
+          $("downloadAllBtn").classList.add("hidden");
+        }
+
+        $("dlDeleteBtn").onclick = () => wipeDrop(currentCode);
+        $("keepDropBtn").onclick = () => {
+          $("postDownloadBanner").classList.add("hidden");
+          toast("Drop kept in Supabase for next download", "success");
+        };
+        $("confirmDeleteBtn").onclick = () => wipeDrop(currentCode);
+      } catch (err) {
+        showErr("receiveError", "Network error while fetching drop.");
+        toast("Network error", "error");
+      }
     };
 
     window.promptRetention = () => {
       $("postDownloadBanner").classList.remove("hidden");
     };
 
+    // Delete Drop Permanently
     async function wipeDrop(code) {
-      const res = await fetch("/api/delete", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code }),
-      });
-      if (!res.ok) return toast("Could not delete drop", "error");
-      const list = JSON.parse(localStorage.getItem("labdrop_recent") || "[]").filter((c) => c !== code);
-      localStorage.setItem("labdrop_recent", JSON.stringify(list));
-      toast("Drop deleted permanently from Supabase", "success");
-      setTimeout(() => (location.href = "/"), 700);
+      try {
+        const res = await fetch("/api/delete", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ code }),
+        });
+        if (!res.ok) return toast("Could not delete drop", "error");
+        const list = JSON.parse(localStorage.getItem("labdrop_recent") || "[]").filter((c) => c !== code);
+        localStorage.setItem("labdrop_recent", JSON.stringify(list));
+        toast("Drop deleted permanently", "success");
+        setTimeout(() => (location.href = "/"), 700);
+      } catch (_) {
+        toast("Could not delete drop", "error");
+      }
     }
 
     $("openBtn").onclick = () => openDrop($("pinInput").value.trim());
     $("pinInput").addEventListener("keydown", (e) => {
       if (e.key === "Enter") openDrop($("pinInput").value.trim());
     });
+    $("unlockPass").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") openDrop($("dlCode").textContent.trim(), $("unlockPass").value);
+    });
 
+    // Auto-open drop if URL path contains a code
     const pathCode = location.pathname.replace(/^\/+|\/+$/g, "");
     if (pathCode) openDrop(pathCode);
   </script>

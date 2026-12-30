@@ -1,151 +1,820 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LabDrop Admin</title>
+  <title>LabDrop Admin — Control Studio</title>
+
+  <!-- Typography Pairing matching LabDrop: Bricolage Grotesque, Plus Jakarta Sans, JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    try {
+      const saved = localStorage.getItem("labdrop-theme");
+      document.documentElement.dataset.theme = saved || "light";
+    } catch {}
+  </script>
+
   <style>
-    * { box-sizing: border-box; }
-    body { margin: 0; background: #020617; color: #f1f5f9; font: 14px/1.5 Inter, ui-sans-serif, system-ui, sans-serif; }
-    main { width: min(72rem, calc(100% - 2rem)); margin: 0 auto; padding: 2rem 0; }
-    header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 2rem; }
-    h1 { margin: .5rem 0 0; font-size: 2rem; }
-    h2 { margin: 0; font-size: 1.25rem; }
-    section { margin-bottom: 1.5rem; padding: 1.25rem; border: 1px solid #1e293b; border-radius: 1rem; background: #0f172a; }
-    p { margin: .25rem 0 0; color: #94a3b8; }
-    a { color: #60a5fa; text-decoration: none; }
-    a:hover { text-decoration: underline; }
-    button, input { font: inherit; }
-    button { padding: .55rem .85rem; border: 1px solid #334155; border-radius: .55rem; background: #1e293b; color: #f8fafc; cursor: pointer; }
-    button:hover { filter: brightness(1.15); }
-    button:focus-visible, input:focus-visible { outline: 2px solid #60a5fa; outline-offset: 2px; }
-    #saveSettings, #loginForm button, [data-save] { border-color: #2563eb; background: #2563eb; }
-    #deleteSelected, [data-delete] { border-color: #9f1239; color: #fecdd3; }
-    input:not([type="checkbox"]) { display: block; min-width: 0; width: 100%; margin-top: .25rem; padding: .55rem .7rem; border: 1px solid #334155; border-radius: .5rem; background: #020617; color: #f1f5f9; }
-    input, textarea, select { color-scheme: dark; }
-    textarea { display: block; min-width: 0; width: 100%; padding: .55rem .7rem; border: 1px solid #334155; border-radius: .5rem; background: #020617; color: #f1f5f9; }
-    label { display: block; color: #cbd5e1; }
+    :root {
+      color-scheme: light;
+      --bg: #F6F4EE;
+      --bg-paper-50: #FCFBF8;
+      --bg-paper-200: #EAE6DC;
+      --surface: #FFFFFF;
+      --surface-2: #F8F7F3;
+      --border: rgba(20, 22, 31, 0.08);
+      --border-strong: rgba(20, 22, 31, 0.14);
+      --text: #14161F;
+      --text-soft: #373C4D;
+      --muted: #646A7D;
+      --accent: #2563EB;
+      --accent-hover: #1D4ED8;
+      --accent-soft: rgba(37, 99, 235, 0.08);
+      --ok: #059669;
+      --ok-bg: #ECFDF5;
+      --warn: #D97706;
+      --warn-bg: #FFFBEB;
+      --danger: #E11D48;
+      --danger-bg: #FFF1F2;
+      --shadow: 0 20px 50px -24px rgba(20, 22, 31, 0.12), 0 4px 12px -4px rgba(20, 22, 31, 0.04);
+      --shadow-hover: 0 28px 64px -24px rgba(37, 99, 235, 0.14), 0 6px 18px -4px rgba(20, 22, 31, 0.06);
+      --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+      --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #0B0E17;
+      --bg-paper-50: #0F1420;
+      --bg-paper-200: #1E2538;
+      --surface: #121725;
+      --surface-2: #181E30;
+      --border: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text: #F1F5F9;
+      --text-soft: #CBD5E1;
+      --muted: #94A3B8;
+      --accent: #3B82F6;
+      --accent-hover: #2563EB;
+      --accent-soft: rgba(59, 130, 246, 0.14);
+      --ok: #34D399;
+      --ok-bg: rgba(16, 185, 129, 0.12);
+      --warn: #FBBF24;
+      --warn-bg: rgba(245, 158, 11, 0.12);
+      --danger: #FB7185;
+      --danger-bg: rgba(244, 63, 94, 0.14);
+      --shadow: 0 24px 60px -28px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      --shadow-hover: 0 28px 70px -28px rgba(37, 99, 235, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(ellipse 65% 45% at 15% -5%, rgba(59, 130, 246, 0.11), transparent 60%),
+        radial-gradient(ellipse 55% 45% at 92% 10%, rgba(244, 114, 182, 0.08), transparent 55%),
+        radial-gradient(ellipse 50% 45% at 75% 95%, rgba(16, 185, 129, 0.08), transparent 60%);
+      color: var(--text);
+      font: 14px/1.55 var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      transition: background-color 260ms ease, color 260ms ease;
+    }
+
+    :root[data-theme="dark"] body {
+      background-image:
+        radial-gradient(ellipse 60% 45% at 12% 0%, rgba(59, 130, 246, 0.18), transparent 55%),
+        radial-gradient(ellipse 50% 40% at 90% 90%, rgba(14, 165, 233, 0.14), transparent 55%);
+    }
+
+    /* Architectural subtle grid overlay */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(to right, rgba(20, 22, 31, 0.032) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(20, 22, 31, 0.032) 1px, transparent 1px);
+      background-size: 36px 36px;
+      -webkit-mask-image: radial-gradient(ellipse at 50% 25%, #000 35%, transparent 90%);
+      mask-image: radial-gradient(ellipse at 50% 25%, #000 35%, transparent 90%);
+    }
+
+    :root[data-theme="dark"] body::before {
+      background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+    }
+
     .hidden { display: none !important; }
-    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
-    .flex { display: flex; }
-    .flex-wrap { flex-wrap: wrap; }
-    .items-center { align-items: center; }
-    .justify-between { justify-content: space-between; }
-    .gap-2 { gap: .5rem; }
-    .gap-3 { gap: .75rem; }
-    .gap-4 { gap: 1rem; }
-    .space-y-1 > * + * { margin-top: .25rem; }
-    .space-y-3 > * + * { margin-top: .75rem; }
-    .overflow-x-auto { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; }
-    th, td { padding: .6rem; border-bottom: 1px solid #1e293b; vertical-align: top; }
-    th { color: #94a3b8; font-size: .75rem; text-transform: uppercase; }
-    td ul { margin: 0; padding-left: 1rem; }
-    #loginPanel { max-width: 28rem; margin: 3rem auto; }
-    #status { padding: .8rem; border: 1px solid #334155; border-radius: .6rem; }
-    .toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; margin: 1rem 0; }
-    .toolbar label { min-width: 12rem; flex: 1; font-size: .8rem; }
-    .toolbar input, .toolbar select { width: 100%; margin-top: .25rem; padding: .55rem .7rem; border: 1px solid #334155; border-radius: .5rem; background: #020617; }
-    .file-list { max-width: 22rem; overflow-wrap: anywhere; }
-    .note-preview { display: -webkit-box; max-width: 24rem; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: pre-wrap; color: #cbd5e1; }
-    .meter { height: .65rem; overflow: hidden; border-radius: 999px; background: #1e293b; }
-    .meter > span { display: block; height: 100%; background: #3b82f6; }
-    dialog { width: min(52rem, calc(100% - 2rem)); max-height: 85vh; padding: 1.25rem; border: 1px solid #334155; border-radius: 1rem; background: #0f172a; color: #f1f5f9; }
-    dialog::backdrop { background: rgb(2 6 23 / 80%); }
-    #filePreview { width: 100%; height: 65vh; border: 0; background: white; }
-    #fullText { max-height: 65vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
-    .small-button { padding: .3rem .5rem; font-size: .72rem; white-space: nowrap; }
-    .warning { color: #fbbf24; }
-    @media (max-width: 640px) {
-      .grid { grid-template-columns: 1fr; }
-      header { align-items: flex-start; }
-      h1 { font-size: 1.6rem; }
+
+    /* Shell */
+    .shell {
+      position: relative;
+      z-index: 1;
+      width: min(74rem, 100% - 2rem);
+      margin: 0 auto;
+      padding: 1.5rem 0 4rem;
+    }
+
+    /* Floating Studio Topbar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 0.75rem 1rem;
+      margin-bottom: 2rem;
+      border-radius: 1.15rem;
+      background: color-mix(in srgb, var(--surface) 82%, transparent);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      box-shadow: 0 4px 16px -6px rgba(20, 22, 31, 0.08);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      color: var(--text);
+      text-decoration: none;
+    }
+
+    .logo {
+      display: grid;
+      place-items: center;
+      width: 2.5rem;
+      height: 2.5rem;
+      border-radius: 0.8rem;
+      background: var(--text);
+      color: var(--surface);
+      box-shadow: 0 8px 18px -6px rgba(20, 22, 31, 0.25);
+      transition: background 200ms ease, transform 200ms ease;
+    }
+    .brand:hover .logo {
+      background: var(--accent);
+      color: #fff;
+      transform: scale(1.03);
+    }
+    .brand-title {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 1.25rem;
+      letter-spacing: -0.025em;
+      line-height: 1;
+    }
+    .brand-sub {
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-top: 0.2rem;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .pill-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.35rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: var(--ok-bg);
+      color: var(--ok);
+      border: 1px solid color-mix(in srgb, var(--ok) 25%, transparent);
+    }
+    .pill-dot {
+      width: 0.45rem;
+      height: 0.45rem;
+      border-radius: 50%;
+      background: var(--ok);
+    }
+
+    /* Typography */
+    h1 {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: clamp(1.85rem, 3.2vw, 2.35rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+    }
+    h1 span { color: var(--accent); }
+    h2 {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: 1.2rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    p { margin: 0.25rem 0 0; color: var(--muted); }
+    .page-head { margin-bottom: 1.75rem; }
+
+    /* Buttons */
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      padding: 0.55rem 1rem;
+      border: 1px solid var(--border-strong);
+      border-radius: 0.75rem;
+      background: var(--surface);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 160ms ease;
+    }
+    button:hover {
+      background: var(--surface-2);
+      border-color: color-mix(in srgb, var(--muted) 50%, transparent);
+    }
+    button:active { transform: scale(0.98); }
+    button.primary {
+      border-color: var(--accent);
+      background: var(--accent);
+      color: #fff;
+      box-shadow: 0 8px 20px -8px rgba(37, 99, 235, 0.45);
+    }
+    button.primary:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+    button.ghost {
+      border-color: transparent;
+      background: transparent;
+      color: var(--accent);
+      padding-left: 0.45rem;
+      padding-right: 0.45rem;
+    }
+    button.ghost:hover { background: var(--accent-soft); }
+    button.danger {
+      color: var(--danger);
+      background: var(--danger-bg);
+      border-color: color-mix(in srgb, var(--danger) 28%, transparent);
+    }
+    button.danger:hover {
+      background: var(--danger);
+      color: #fff;
+      border-color: var(--danger);
+    }
+    .small-button {
+      padding: 0.3rem 0.65rem;
+      border-radius: 0.55rem;
+      font-size: 0.73rem;
+      white-space: nowrap;
+    }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    /* Inputs & Controls */
+    input:not([type="checkbox"]), select, textarea {
+      display: block;
+      width: 100%;
+      min-width: 0;
+      margin-top: 0.4rem;
+      padding: 0.65rem 0.85rem;
+      border: 1px solid var(--border-strong);
+      border-radius: 0.75rem;
+      background: var(--bg-paper-50);
+      font-size: 0.86rem;
+      transition: border-color 160ms ease, box-shadow 160ms ease, background 160ms ease;
+    }
+    input:focus, select:focus, textarea:focus {
+      background: var(--surface);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 4px var(--accent-soft);
+      outline: none;
+    }
+    textarea { resize: vertical; font-family: var(--font-mono); font-size: 0.8rem; }
+    input[type="checkbox"] {
+      width: 1rem;
+      height: 1rem;
+      margin: 0;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    label {
+      display: block;
+      color: var(--text-soft);
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+    .check {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.6rem;
+      cursor: pointer;
+    }
+
+    /* Tactile Switch matching LabDrop */
+    input.switch {
+      appearance: none;
+      -webkit-appearance: none;
+      position: relative;
+      flex: none;
+      width: 2.5rem;
+      height: 1.45rem;
+      border-radius: 999px;
+      background: var(--bg-paper-200);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: background 200ms ease;
+    }
+    input.switch::after {
+      content: "";
+      position: absolute;
+      top: 0.14rem;
+      left: 0.15rem;
+      width: 1.05rem;
+      height: 1.05rem;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.18);
+      transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    input.switch:checked { background: var(--accent); border-color: var(--accent); }
+    input.switch:checked::after { transform: translateX(1.05rem); }
+
+    /* Studio Cards */
+    .card {
+      margin-bottom: 1.25rem;
+      padding: 1.5rem;
+      border: 1px solid var(--border);
+      border-radius: 1.5rem;
+      background: var(--surface);
+      box-shadow: var(--shadow);
+      transition: box-shadow 220ms ease, border-color 220ms ease;
+    }
+    .card:hover { box-shadow: var(--shadow-hover); }
+    .card-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      margin-bottom: 1.25rem;
+    }
+
+    /* Stats Bento Row */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.25rem;
+    }
+    .stat {
+      margin: 0;
+      padding: 1.25rem 1.35rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .stat span {
+      display: block;
+      color: var(--muted);
+      font-size: 0.76rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .stat strong {
+      margin-top: 0.35rem;
+      font-family: var(--font-display);
+      font-size: 2rem;
+      font-weight: 800;
+      line-height: 1.1;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+
+    /* Split Cards */
+    .split {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1.25rem;
+      margin-bottom: 1.25rem;
+    }
+    .split .card { margin: 0; }
+
+    .meter {
+      height: 0.55rem;
+      margin: 1rem 0 0.75rem;
+      overflow: hidden;
+      border-radius: 999px;
+      background: var(--bg-paper-200);
+    }
+    .meter > span {
+      display: block;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #2563EB, #4F46E5);
+      transition: width 400ms ease;
+    }
+
+    #largeFiles {
+      font-size: 0.78rem;
+      font-family: var(--font-mono);
+      overflow-wrap: anywhere;
+    }
+
+    #auditLog {
+      max-height: 9.5rem;
+      margin: 0.75rem 0 0;
+      padding: 0;
+      overflow: auto;
+      list-style: none;
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-family: var(--font-mono);
+    }
+    #auditLog li {
+      padding: 0.5rem 0;
+      border-bottom: 1px solid var(--border);
+      overflow-wrap: anywhere;
+    }
+    #auditLog li:last-child { border-bottom: 0; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1rem;
+    }
+    .span-2 { grid-column: 1 / -1; }
+
+    /* Table & Toolbar */
+    .actions { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.35rem; }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: end;
+      gap: 0.85rem;
+      margin-bottom: 1.1rem;
+      padding: 1rem;
+      border-radius: 1rem;
+      background: var(--bg-paper-50);
+      border: 1px solid var(--border);
+    }
+    .toolbar label { flex: 1; min-width: 12rem; }
+    .toolbar .check { flex: none; padding-bottom: 0.65rem; }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 1rem;
+      background: var(--surface);
+    }
+    table { width: 100%; min-width: 60rem; border-collapse: collapse; text-align: left; }
+    th, td {
+      padding: 0.95rem 0.85rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      background: var(--surface-2);
+      color: var(--muted);
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    tbody tr:last-child td { border-bottom: 0; }
+    tbody tr:not(.editor-row):hover { background: var(--accent-soft); }
+
+    .pin {
+      display: inline-block;
+      font: 700 0.92rem var(--font-mono);
+      padding: 0.2rem 0.55rem;
+      border-radius: 0.55rem;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
+    }
+    .sub { margin-top: 0.35rem; color: var(--muted); font-size: 0.75rem; }
+    .sub-inline { color: var(--muted); font-family: var(--font-mono); font-size: 0.72rem; }
+    .meta { max-width: 13rem; overflow-wrap: anywhere; }
+    .file-list { max-width: 18rem; margin: 0; padding: 0; list-style: none; overflow-wrap: anywhere; }
+    .file-list li + li { margin-top: 0.6rem; }
+    .note-preview {
+      display: -webkit-box;
+      max-width: 18rem;
+      margin-top: 0.55rem;
+      overflow: hidden;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+    }
+    .badges { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.5rem; }
+    .badge {
+      padding: 0.15rem 0.6rem;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      background: color-mix(in srgb, currentColor 12%, transparent);
+    }
+    .badge.ok { color: var(--ok); }
+    .badge.warn { color: var(--warn); }
+    .badge.danger { color: var(--danger); }
+    .badge.muted { color: var(--muted); }
+
+    .editor-row td { padding: 1.35rem; background: var(--bg-paper-50); }
+    .editor-actions { margin-top: 1rem; }
+    .empty td { padding: 3.5rem; color: var(--muted); text-align: center; font-weight: 500; }
+
+    /* Login Card */
+    #loginPanel {
+      max-width: 25rem;
+      margin: 10vh auto 0;
+      padding: 2.25rem;
+      text-align: center;
+    }
+    .login-icon {
+      width: 3.25rem;
+      height: 3.25rem;
+      margin: 0 auto 1rem;
+      border-radius: 1rem;
+      display: grid;
+      place-items: center;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid color-mix(in srgb, var(--accent) 20%, transparent);
+    }
+    #loginPanel form { margin-top: 1.5rem; text-align: left; }
+    #loginForm button { width: 100%; margin-top: 0.9rem; padding: 0.75rem; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      right: 1.25rem;
+      bottom: 1.25rem;
+      z-index: 30;
+      max-width: min(24rem, 100% - 2.5rem);
+      padding: 0.85rem 1.15rem;
+      border: 1px solid var(--border-strong);
+      border-left: 4px solid var(--ok);
+      border-radius: 0.85rem;
+      background: var(--surface);
+      font-size: 0.82rem;
+      font-weight: 600;
+      box-shadow: var(--shadow);
+      animation: toastSlide 240ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .toast.error { border-left-color: var(--danger); }
+
+    @keyframes toastSlide {
+      from { opacity: 0; transform: translateY(10px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* Dialogs */
+    dialog {
+      width: min(52rem, 100% - 2rem);
+      max-height: 90vh;
+      padding: 1.5rem;
+      border: 1px solid var(--border);
+      border-radius: 1.35rem;
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: 0 32px 80px -24px rgba(15, 23, 42, 0.35);
+    }
+    dialog::backdrop {
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(6px);
+    }
+    #filePreview {
+      width: 100%;
+      height: 65vh;
+      margin-top: 1rem;
+      border: 1px solid var(--border);
+      border-radius: 0.85rem;
+      background: #fff;
+    }
+    #fullText {
+      max-height: 58vh;
+      overflow: auto;
+      padding: 1rem 1.15rem;
+      border: 1px solid var(--border);
+      border-radius: 0.85rem;
+      background: var(--bg-paper-50);
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    /* Responsive */
+    @media (max-width: 820px) {
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .split, .grid { grid-template-columns: minmax(0, 1fr); }
+      .pill-badge { display: none; }
+      .table-wrap { border: 0; overflow: visible; background: transparent; }
+      table, tbody, tr, td { display: block; width: 100%; }
+      table { min-width: 0; }
+      thead tr { display: flex; }
+      thead th { display: none; }
+      thead th:first-child { display: flex; align-items: center; gap: 0.5rem; width: 100%; border-radius: 0.75rem; border: 1px solid var(--border); }
+      thead th:first-child::after { content: "Select all visible drops"; }
+      tbody tr { margin-top: 0.85rem; border: 1px solid var(--border); border-radius: 1rem; background: var(--surface); overflow: hidden; box-shadow: var(--shadow); }
+      td { padding: 0.75rem 1rem; }
+      td[data-label]::before {
+        content: attr(data-label);
+        display: block;
+        margin-bottom: 0.25rem;
+        color: var(--muted);
+        font-size: 0.68rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
     }
   </style>
 </head>
-<body class="min-h-screen bg-slate-950 text-slate-100">
-  <main class="mx-auto max-w-6xl px-4 py-8">
-    <header class="mb-8 flex items-center justify-between">
-      <div>
-        <a href="/" class="text-sm text-blue-400 hover:underline">← LabDrop</a>
-        <h1 class="mt-2 text-3xl font-bold">Admin dashboard</h1>
+<body>
+  <div class="shell">
+    <!-- Floating Studio Topbar -->
+    <header class="topbar">
+      <a href="/" class="brand" aria-label="Back to LabDrop">
+        <span class="logo">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3v12" />
+            <path d="m7 10 5 5 5-5" />
+            <path d="M5 19h14" />
+          </svg>
+        </span>
+        <div>
+          <div class="brand-title">LabDrop</div>
+          <div class="brand-sub">Admin Control Studio</div>
+        </div>
+      </a>
+
+      <div class="topbar-actions">
+        <span class="pill-badge">
+          <span class="pill-dot"></span>
+          Admin Console
+        </span>
+        <button id="theme" type="button">🌙 Dark</button>
+        <button id="logout" class="hidden danger">Sign out</button>
       </div>
-      <button id="logout" class="hidden rounded-lg border border-slate-700 px-4 py-2 text-sm hover:bg-slate-800">Sign out</button>
     </header>
 
-    <div id="status" class="mb-4 hidden rounded-lg border border-slate-700 bg-slate-900 p-3 text-sm"></div>
-    <section id="loginPanel" class="mx-auto max-w-md rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-xl">
-      <h2 class="text-lg font-semibold">Admin sign in</h2>
-      <p class="mt-1 text-sm text-slate-400">Enter the admin PIN or password configured for this deployment.</p>
-      <form id="loginForm" class="mt-5 space-y-3">
-        <input id="adminPin" type="password" autocomplete="current-password" required class="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5" placeholder="Admin PIN / password" />
-        <button class="w-full rounded-lg bg-blue-600 px-4 py-2.5 font-semibold hover:bg-blue-500">Sign in</button>
+    <div id="status" class="toast hidden" role="status" aria-live="polite"></div>
+
+    <!-- LOGIN PANEL -->
+    <section id="loginPanel" class="card">
+      <div class="login-icon">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+        </svg>
+      </div>
+      <h2>Admin sign in</h2>
+      <p>Enter the admin PIN or password configured for this deployment.</p>
+      <form id="loginForm">
+        <label>
+          Admin PIN / password
+          <input id="adminPin" type="password" autocomplete="current-password" required placeholder="••••••••" />
+        </label>
+        <button class="primary" type="submit">Sign in to Studio</button>
       </form>
     </section>
 
-    <div id="dashboard" class="hidden space-y-6">
-      <section class="rounded-2xl border border-slate-800 bg-slate-900 p-5">
-        <div class="grid gap-4 md:grid-cols-2">
+    <!-- DASHBOARD -->
+    <div id="dashboard" class="hidden">
+      <div class="page-head">
+        <h1>Admin <span>dashboard</span></h1>
+        <p>Manage drops, monitor storage quota, and configure site settings in real time.</p>
+      </div>
+
+      <!-- KPI Stats -->
+      <div class="stats">
+        <div class="card stat"><span>Total drops</span><strong id="statTotal">0</strong></div>
+        <div class="card stat"><span>Not expired</span><strong id="statActive" style="color:var(--ok)">0</strong></div>
+        <div class="card stat"><span>Expired</span><strong id="statExpired" style="color:var(--muted)">0</strong></div>
+        <div class="card stat"><span>Locked or flagged</span><strong id="statBlocked" style="color:var(--warn)">0</strong></div>
+      </div>
+
+      <!-- Storage & Audit Log -->
+      <div class="split">
+        <section class="card">
+          <h2>Storage quota</h2>
+          <p id="storageUsage"></p>
+          <div class="meter"><span id="storageMeter" style="width:0%"></span></div>
+          <p id="largeFiles"></p>
+        </section>
+        <section class="card">
+          <h2>Recent admin actions</h2>
+          <ul id="auditLog"></ul>
+        </section>
+      </div>
+
+      <!-- Site Settings -->
+      <section class="card">
+        <div class="card-head">
           <div>
-            <div class="flex items-center justify-between gap-2"><h2 class="text-lg font-semibold">Storage quota</h2><span id="storageUsage" class="text-sm text-slate-400"></span></div>
-            <div class="meter mt-2"><span id="storageMeter" style="width:0%"></span></div>
-            <p id="largeFiles" class="mt-2 text-xs text-slate-400"></p>
+            <h2>Site settings</h2>
+            <p>Applied immediately to the public drop page and new uploads.</p>
           </div>
-          <div><h2 class="text-lg font-semibold">Recent admin actions</h2><ul id="auditLog" class="mt-2 space-y-1 text-xs text-slate-400"></ul></div>
+          <button id="saveSettings" class="primary">Save settings</button>
+        </div>
+        <div class="grid">
+          <label>Site title<input id="settingTitle" maxlength="80" /></label>
+          <label>Subtitle<input id="settingSubtitle" maxlength="160" /></label>
+          <label class="span-2">Banner announcement<input id="settingAnnouncement" maxlength="240" placeholder="Optional announcement shown on the public homepage" /></label>
+          <label>Maximum file size (MB; batch total is also capped)<input id="settingMaxSize" type="number" min="1" max="2048" step="1" /></label>
+          <label>Default expiry (days; 0 = never)<input id="settingExpiry" type="number" min="0" max="3650" step="1" /></label>
+          <label class="check span-2"><input id="settingPaused" type="checkbox" class="switch" /> Pause public uploads</label>
         </div>
       </section>
 
-      <section class="rounded-2xl border border-slate-800 bg-slate-900 p-5">
-        <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <!-- Stored Drops Table -->
+      <section class="card">
+        <div class="card-head">
           <div>
-            <h2 class="text-xl font-semibold">Site settings</h2>
-            <p class="text-sm text-slate-400">Applied to the public page and new uploads.</p>
+            <h2>Stored drops</h2>
+            <p id="dropCount"></p>
           </div>
-          <button id="saveSettings" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold hover:bg-blue-500">Save settings</button>
-        </div>
-        <div class="grid gap-4 md:grid-cols-2">
-          <label class="text-sm">Site title<input id="settingTitle" maxlength="80" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2" /></label>
-          <label class="text-sm">Subtitle<input id="settingSubtitle" maxlength="160" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2" /></label>
-          <label class="text-sm md:col-span-2">Banner announcement<input id="settingAnnouncement" maxlength="240" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2" placeholder="Optional announcement" /></label>
-          <label class="text-sm">Maximum file size (MB; batch total is also capped)<input id="settingMaxSize" type="number" min="1" max="2048" step="1" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2" /></label>
-          <label class="text-sm">Default expiry (days; 0 = never)<input id="settingExpiry" type="number" min="0" max="3650" step="1" class="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2" /></label>
-          <label class="flex items-center gap-2 text-sm md:col-span-2"><input id="settingPaused" type="checkbox" class="h-4 w-4 accent-blue-500" /> Pause public uploads</label>
-        </div>
-      </section>
-
-      <section class="rounded-2xl border border-slate-800 bg-slate-900 p-5">
-        <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 class="text-xl font-semibold">Stored drops</h2>
-            <p id="dropCount" class="text-sm text-slate-400"></p>
-          </div>
-          <div class="flex flex-wrap gap-2">
-            <button id="deleteExpired" class="rounded-lg border border-amber-700 px-3 py-2 text-sm text-amber-300 hover:bg-amber-950">Delete expired</button>
-            <button id="deleteEmpty" class="rounded-lg border border-amber-700 px-3 py-2 text-sm text-amber-300 hover:bg-amber-950">Delete empty drops</button>
-            <button id="deleteSelected" class="rounded-lg border border-rose-700 px-3 py-2 text-sm text-rose-300 hover:bg-rose-950">Delete selected</button>
-            <button id="exportCsv" class="rounded-lg border border-slate-700 px-3 py-2 text-sm">Export CSV</button>
-            <button id="exportJson" class="rounded-lg border border-slate-700 px-3 py-2 text-sm">Export JSON</button>
-            <button id="refresh" class="rounded-lg border border-slate-700 px-3 py-2 text-sm hover:bg-slate-800">Refresh</button>
+          <div class="actions">
+            <button id="refresh">Refresh</button>
+            <button id="exportCsv">Export CSV</button>
+            <button id="exportJson">Export JSON</button>
+            <button id="deleteExpired">Delete expired</button>
+            <button id="deleteEmpty">Delete empty drops</button>
+            <button id="deleteSelected" class="danger">Delete selected</button>
           </div>
         </div>
         <div class="toolbar">
-          <label>Search PIN, filename, or text<input id="searchDrops" type="search" placeholder="Search drops" /></label>
-          <label>Sort by<select id="sortDrops"><option value="date">Upload date</option><option value="size">Size</option></select></label>
-          <label class="flex items-center gap-2"><input id="hideNonempty" type="checkbox" /> Show only empty drops (0.00 MB)</label>
+          <label>Search PIN, filename, or text<input id="searchDrops" type="search" placeholder="Filter stored drops..." /></label>
+          <label>Sort by
+            <select id="sortDrops">
+              <option value="date">Upload date (newest)</option>
+              <option value="size">Total size (largest)</option>
+            </select>
+          </label>
+          <label class="check"><input id="hideNonempty" type="checkbox" /> Show only empty drops (0.00 MB)</label>
         </div>
-        <div class="overflow-x-auto">
-          <table class="w-full min-w-[760px] text-left text-sm">
-            <thead class="text-xs uppercase text-slate-500">
-              <tr><th class="p-2"><input id="selectAll" type="checkbox" aria-label="Select all visible drops" /></th><th class="p-2">PIN / text</th><th class="p-2">Files / size</th><th class="p-2">Uploaded / usage</th><th class="p-2">Expiry / state</th><th class="p-2">Actions</th></tr>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th><input id="selectAll" type="checkbox" aria-label="Select all visible drops" /></th>
+                <th>PIN / text</th>
+                <th>Files / size</th>
+                <th>Uploaded / usage</th>
+                <th>Expiry / state</th>
+                <th>Actions</th>
+              </tr>
             </thead>
-            <tbody id="dropRows" class="divide-y divide-slate-800"></tbody>
+            <tbody id="dropRows"></tbody>
           </table>
         </div>
       </section>
     </div>
-  </main>
-  <dialog id="textDialog"><div class="flex items-center justify-between gap-3"><h2>Stored text</h2><button data-close="textDialog" aria-label="Close">Close</button></div><pre id="fullText" class="mt-4"></pre><div class="mt-4 flex gap-2"><button id="copyFullText">Copy text</button></div></dialog>
-  <dialog id="previewDialog"><div class="flex items-center justify-between gap-3"><h2 id="previewTitle">File preview</h2><button data-close="previewDialog" aria-label="Close">Close</button></div><iframe id="filePreview" class="mt-3" title="File preview" sandbox="allow-scripts allow-same-origin"></iframe></dialog>
+  </div>
+
+  <!-- Dialogs -->
+  <dialog id="textDialog">
+    <div class="card-head">
+      <h2>Stored text</h2>
+      <button data-close="textDialog" aria-label="Close">Close</button>
+    </div>
+    <pre id="fullText"></pre>
+    <div style="margin-top:1rem; text-align:right;">
+      <button id="copyFullText" class="primary">Copy text</button>
+    </div>
+  </dialog>
+
+  <dialog id="previewDialog">
+    <div class="card-head">
+      <h2 id="previewTitle">File preview</h2>
+      <button data-close="previewDialog" aria-label="Close">Close</button>
+    </div>
+    <iframe id="filePreview" title="File preview" sandbox="allow-same-origin"></iframe>
+  </dialog>
+
   <script>
     const $ = (id) => document.getElementById(id);
     let drops = [];
@@ -153,6 +822,8 @@
     let storageUsedBytes = 0;
     let storageCapBytes = null;
     let textToCopy = "";
+    let statusTimer;
+
     const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({
       "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
     }[char]));
@@ -164,10 +835,20 @@
       date.setMinutes(date.getMinutes() - date.getTimezoneOffset());
       return date.toISOString().slice(0, 16);
     };
+
+    function updateThemeLabel() {
+      const isDark = document.documentElement.dataset.theme === "dark";
+      $("theme").textContent = isDark ? "☀️ Light" : "🌙 Dark";
+    }
+    updateThemeLabel();
+
     function showStatus(message, error = false) {
       $("status").textContent = message;
-      $("status").className = `mb-4 rounded-lg border p-3 text-sm ${error ? "border-rose-800 bg-rose-950 text-rose-200" : "border-emerald-800 bg-emerald-950 text-emerald-200"}`;
+      $("status").className = `toast ${error ? "error" : "success"}`;
+      clearTimeout(statusTimer);
+      if (!error) statusTimer = setTimeout(() => $("status").classList.add("hidden"), 3500);
     }
+
     async function request(action, payload = {}) {
       const response = await fetch("/api/admin", {
         method: "POST",
@@ -178,6 +859,7 @@
       if (!response.ok) throw new Error(result.error || "Admin request failed.");
       return result;
     }
+
     async function loadDashboard() {
       const response = await fetch("/api/admin");
       if (response.status === 401) return showLogin();
@@ -194,11 +876,13 @@
       renderOverview();
       renderDrops();
     }
+
     function showLogin() {
       $("loginPanel").classList.remove("hidden");
       $("dashboard").classList.add("hidden");
       $("logout").classList.add("hidden");
     }
+
     function fillSettings(settings) {
       $("settingTitle").value = settings.title || "";
       $("settingSubtitle").value = settings.subtitle || "";
@@ -207,18 +891,23 @@
       $("settingExpiry").value = settings.defaultExpiryDays || 0;
       $("settingPaused").checked = Boolean(settings.uploadsPaused);
     }
+
     function renderOverview() {
+      const now = Date.now();
+      const expired = drops.filter((drop) => drop.expiresAt && new Date(drop.expiresAt).getTime() <= now).length;
+      $("statTotal").textContent = drops.length;
+      $("statActive").textContent = drops.length - expired;
+      $("statExpired").textContent = expired;
+      $("statBlocked").textContent = drops.filter((drop) => drop.locked || drop.flagged).length;
       $("storageUsage").textContent = storageCapBytes
         ? `${formatSize(storageUsedBytes)} / ${formatSize(storageCapBytes)}`
         : `${formatSize(storageUsedBytes)} used · cap not configured`;
       $("storageMeter").style.width = storageCapBytes
         ? `${Math.min(100, storageUsedBytes / storageCapBytes * 100)}%`
         : "0%";
-      if (storageCapBytes && storageUsedBytes >= storageCapBytes * .8) {
-        $("storageMeter").style.background = "#f59e0b";
-      } else {
-        $("storageMeter").style.background = "#3b82f6";
-      }
+      $("storageMeter").style.background = (storageCapBytes && storageUsedBytes >= storageCapBytes * 0.8)
+        ? "var(--warn)"
+        : "linear-gradient(90deg, #2563EB, #4F46E5)";
       const large = drops.flatMap((drop) => drop.files
         .filter((file) => file.size >= 100 * 1024 * 1024)
         .map((file) => `${drop.code}: ${file.name} (${formatSize(file.size)})`));
@@ -229,6 +918,7 @@
         ? auditLog.map((item) => `<li>${esc(formatDate(item.at))} · ${esc(item.action)} · ${esc(item.code)}${item.name ? ` · ${esc(item.name)}` : ""}</li>`).join("")
         : "<li>No recent admin actions.</li>";
     }
+
     function renderDrops() {
       const query = $("searchDrops").value.trim().toLowerCase();
       const visible = drops.filter((drop) => {
@@ -242,37 +932,44 @@
       $("dropRows").innerHTML = visible.map((drop) => {
         const code = esc(drop.code);
         const fileRows = drop.files.length
-          ? drop.files.map((file, index) => `<li class="mb-2"><div>${esc(file.name)} <span class="text-slate-500">(${formatSize(file.size)})</span></div><div class="mt-1 flex flex-wrap gap-1"><button class="small-button" data-file-view="${code}" data-index="${index}">View</button><button class="small-button" data-file-download="${code}" data-index="${index}">Download</button></div></li>`).join("")
-          : '<li class="text-slate-500">No files</li>';
+          ? drop.files.map((file, index) => `<li><div>${esc(file.name)} <span class="sub-inline">(${formatSize(file.size)})</span></div><div class="actions"><button class="small-button" data-file-view="${code}" data-index="${index}">View</button><button class="small-button" data-file-download="${code}" data-index="${index}">Download</button></div></li>`).join("")
+          : '<li class="sub">No files</li>';
         const text = drop.text || "";
         const snippet = text.length > 180 ? `${text.slice(0, 180)}…` : text;
         const meta = drop.metadata || {};
         const metadataText = [meta.browser, meta.region, meta.ip].filter(Boolean).join(" · ");
+        const isExpired = drop.expiresAt && new Date(drop.expiresAt).getTime() <= Date.now();
+        const badges = [
+          drop.locked ? '<span class="badge warn">Locked</span>' : "",
+          drop.flagged ? '<span class="badge danger">Flagged</span>' : "",
+          isExpired ? '<span class="badge muted">Expired</span>' : "",
+        ].join("") || '<span class="badge ok">Available</span>';
         return `<tr>
-          <td class="p-2 align-top"><input class="drop-check" type="checkbox" value="${code}" aria-label="Select drop ${code}" /></td>
-          <td class="p-2 align-top"><div class="font-mono font-semibold">${code}</div><div class="mt-1 flex flex-wrap gap-1"><button class="small-button" data-copy-pin="${code}">Copy PIN</button><button class="small-button" data-copy-link="${code}">Copy link</button></div>${text ? `<div class="note-preview mt-2">${esc(snippet)}</div><div class="mt-1 flex gap-1"><button class="small-button" data-view-text="${code}">View full text</button><button class="small-button" data-copy-text="${code}">Copy text</button></div>` : '<div class="mt-2 text-xs text-slate-500">No text</div>'}</td>
-          <td class="p-2 align-top"><ul class="file-list">${fileRows}</ul><div class="mt-1 text-xs text-slate-400">Total ${formatSize(drop.size)}</div>${drop.files.length ? `<button class="small-button mt-2" data-zip="${code}">Download ZIP</button>` : ""}</td>
-          <td class="p-2 align-top">${esc(formatDate(drop.createdAt))}<div class="mt-1 text-xs text-slate-400">Views ${drop.viewCount} · Download links ${drop.downloadCount}</div>${metadataText ? `<div class="mt-1 max-w-48 break-words text-xs text-slate-500">${esc(metadataText)}</div>` : ""}</td>
-          <td class="p-2 align-top">${esc(formatDate(drop.expiresAt))}<div class="mt-1 text-xs ${drop.locked || drop.flagged ? "warning" : "text-slate-500"}">${drop.locked ? "Locked" : ""}${drop.locked && drop.flagged ? " · " : ""}${drop.flagged ? "Flagged" : ""}${!drop.locked && !drop.flagged ? "Available" : ""}</div></td>
-          <td class="p-2 align-top"><div class="flex flex-wrap gap-2"><button data-edit="${code}" class="small-button">Edit</button><button data-clone="${code}" class="small-button">Clone to new PIN</button><button data-delete="${code}" class="small-button border border-rose-800 text-rose-300">Delete</button></div></td>
+          <td class="cell-check"><input class="drop-check" type="checkbox" value="${code}" aria-label="Select drop ${code}" /></td>
+          <td data-label="PIN / text"><div class="pin">${code}</div><div class="actions"><button class="small-button" data-copy-pin="${code}">Copy PIN</button><button class="small-button" data-copy-link="${code}">Copy link</button></div>${text ? `<div class="note-preview">${esc(snippet)}</div><div class="actions"><button class="small-button ghost" data-view-text="${code}">View full text</button><button class="small-button ghost" data-copy-text="${code}">Copy text</button></div>` : '<div class="sub">No text</div>'}</td>
+          <td data-label="Files / size"><ul class="file-list">${fileRows}</ul><div class="sub">Total ${formatSize(drop.size)}</div>${drop.files.length ? `<button class="small-button" data-zip="${code}" style="margin-top:.4rem">Download ZIP</button>` : ""}</td>
+          <td data-label="Uploaded / usage">${esc(formatDate(drop.createdAt))}<div class="sub">Views ${esc(drop.viewCount)} · Download links ${esc(drop.downloadCount)}</div>${metadataText ? `<div class="sub meta">${esc(metadataText)}</div>` : ""}</td>
+          <td data-label="Expiry / state">${esc(formatDate(drop.expiresAt))}<div class="badges">${badges}</div></td>
+          <td data-label="Actions"><div class="actions"><button data-edit="${code}" class="small-button">Edit</button><button data-clone="${code}" class="small-button">Clone to new PIN</button><button data-delete="${code}" class="small-button danger">Delete</button></div></td>
         </tr>
-        <tr id="editor-${code}" class="hidden bg-slate-950/70">
-          <td colspan="6" class="p-4">
-            <div class="grid gap-3 md:grid-cols-2">
-              <label class="text-xs text-slate-400">PIN / drop code<input data-pin class="mt-1 w-full rounded border border-slate-700 bg-slate-900 px-2 py-2 text-sm text-slate-100" value="${code}" /></label>
-              <label class="text-xs text-slate-400">Expiry preset<select data-expiry-preset class="mt-1 w-full rounded border border-slate-700 bg-slate-900 px-2 py-2 text-sm text-slate-100"><option value="custom">Custom date/time</option><option value="24h">24 hours</option><option value="7d">7 days</option><option value="never">Never</option><option value="now">Expire now</option></select></label>
-              <label class="text-xs text-slate-400">Expiry / scheduled auto-expire<input data-expiry type="datetime-local" class="mt-1 w-full rounded border border-slate-700 bg-slate-900 px-2 py-2 text-sm text-slate-100" value="${esc(localDateValue(drop.expiresAt))}" /></label>
-              <label class="flex items-center gap-2 text-xs text-slate-300"><input data-locked type="checkbox" ${drop.locked ? "checked" : ""} /> Lock public downloads</label>
-              <label class="flex items-center gap-2 text-xs text-slate-300"><input data-flagged type="checkbox" ${drop.flagged ? "checked" : ""} /> Flag / block public downloads</label>
-              <label class="text-xs text-slate-400 md:col-span-2">Stored text / notes<textarea data-text rows="4" class="mt-1 w-full rounded border border-slate-700 bg-slate-900 px-2 py-2 text-sm text-slate-100">${esc(text)}</textarea></label>
-              ${drop.files.map((file, index) => `<label class="text-xs text-slate-400">File ${index + 1} name<input data-file-name="${index}" maxlength="255" class="mt-1 w-full rounded border border-slate-700 bg-slate-900 px-2 py-2 text-sm text-slate-100" value="${esc(file.name)}" /></label>`).join("")}
+        <tr id="editor-${code}" class="hidden editor-row">
+          <td colspan="6">
+            <div class="grid">
+              <label>PIN / drop code<input data-pin value="${code}" /></label>
+              <label>Expiry preset<select data-expiry-preset><option value="custom">Custom date/time</option><option value="24h">24 hours</option><option value="7d">7 days</option><option value="never">Never</option><option value="now">Expire now</option></select></label>
+              <label>Expiry / scheduled auto-expire<input data-expiry type="datetime-local" value="${esc(localDateValue(drop.expiresAt))}" /></label>
+              <label class="check"><input data-locked type="checkbox" ${drop.locked ? "checked" : ""} /> Lock public downloads</label>
+              <label class="check"><input data-flagged type="checkbox" ${drop.flagged ? "checked" : ""} /> Flag / block public downloads</label>
+              <label class="span-2">Stored text / notes<textarea data-text rows="4">${esc(text)}</textarea></label>
+              ${drop.files.map((file, index) => `<label>File ${index + 1} name<input data-file-name="${index}" maxlength="255" value="${esc(file.name)}" /></label>`).join("")}
             </div>
-            <div class="mt-3 flex gap-2"><button data-save="${code}" class="rounded bg-blue-600 px-3 py-2 text-xs font-semibold hover:bg-blue-500">Save drop</button><button data-cancel="${code}" class="rounded border border-slate-700 px-3 py-2 text-xs hover:bg-slate-800">Cancel</button></div>
+            <div class="actions editor-actions"><button data-save="${code}" class="primary">Save drop</button><button data-cancel="${code}">Cancel</button></div>
           </td>
         </tr>`;
-      }).join("");
+      }).join("") || '<tr class="empty"><td colspan="6">No drops match this view.</td></tr>';
       $("selectAll").checked = false;
     }
+
     async function runAction(action, payload) {
       try {
         await request(action, payload);
@@ -282,10 +979,23 @@
         showStatus(error.message, true);
       }
     }
+
     async function copy(value) {
-      await navigator.clipboard.writeText(value);
+      try {
+        await navigator.clipboard.writeText(value);
+      } catch {
+        const ta = document.createElement("textarea");
+        ta.value = value;
+        ta.style.position = "fixed";
+        ta.style.left = "-9999px";
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        ta.remove();
+      }
       showStatus("Copied to clipboard.");
     }
+
     function downloadBlob(blob, filename) {
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
@@ -294,6 +1004,7 @@
       anchor.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
+
     function exportDrops(format) {
       const payload = format === "json"
         ? JSON.stringify(drops, null, 2)
@@ -308,6 +1019,7 @@
         ].map((row) => row.map((field) => `"${String(field ?? "").replace(/"/g, '""')}"`).join(",")).join("\r\n");
       downloadBlob(new Blob([payload], { type: format === "json" ? "application/json" : "text/csv" }), `labdrop-drops.${format === "json" ? "json" : "csv"}`);
     }
+
     async function fileAction(code, index, mode) {
       const drop = drops.find((item) => item.code === code);
       const file = drop?.files[index];
@@ -321,10 +1033,11 @@
         $("previewDialog").showModal();
       }
     }
+
     $("dropRows").addEventListener("click", async (event) => {
       const button = event.target.closest("button");
       if (!button) return;
-      const { edit, cancel, del, save, clone, copyPin, copyLink, copyText, viewText, fileView, fileDownload, index, zip } = button.dataset;
+      const { edit, cancel, delete: del, save, clone, copyPin, copyLink, copyText, viewText, fileView, fileDownload, index, zip } = button.dataset;
       try {
         if (edit) $(`editor-${edit}`).classList.toggle("hidden");
         if (cancel) $(`editor-${cancel}`).classList.add("hidden");
@@ -385,6 +1098,7 @@
         showStatus(error.message, true);
       }
     });
+
     $("dropRows").addEventListener("change", (event) => {
       const preset = event.target.closest("[data-expiry-preset]");
       if (!preset) return;
@@ -394,13 +1108,20 @@
       if (preset.value === "never") input.value = "";
       if (preset.value === "now") input.value = localDateValue(Date.now());
     });
+
     document.querySelectorAll("[data-close]").forEach((button) => {
       button.onclick = () => $(button.dataset.close).close();
     });
-    $("copyFullText").onclick = () => copy(textToCopy).catch((error) => showStatus(error.message, true));
+
+    $("copyFullText").onclick = () => copy(textToCopy).then(() => {
+      $("copyFullText").textContent = "Copied";
+      setTimeout(() => { $("copyFullText").textContent = "Copy text"; }, 1500);
+    }).catch((error) => showStatus(error.message, true));
+
     $("searchDrops").oninput = renderDrops;
     $("sortDrops").onchange = renderDrops;
     $("hideNonempty").onchange = renderDrops;
+
     $("loginForm").onsubmit = async (event) => {
       event.preventDefault();
       try {
@@ -411,6 +1132,7 @@
         showStatus(error.message, true);
       }
     };
+
     $("saveSettings").onclick = async () => {
       const settings = {
         title: $("settingTitle").value,
@@ -422,26 +1144,31 @@
       };
       await runAction("settings", { settings });
     };
+
     $("deleteSelected").onclick = async () => {
       const codes = [...document.querySelectorAll(".drop-check:checked")].map((input) => input.value);
       if (!codes.length || !confirm(`Delete ${codes.length} selected drop(s)?`)) return;
       await runAction("bulkDelete", { codes });
     };
+
     $("deleteExpired").onclick = async () => {
       if (!confirm("Permanently delete all expired drops?")) return;
       await runAction("bulkDelete", { expiredOnly: true });
     };
+
     $("deleteEmpty").onclick = async () => {
       const count = drops.filter((drop) => drop.size === 0).length;
       if (!count || !confirm(`Permanently delete ${count} empty drop(s)?`)) return;
       await runAction("bulkDelete", { emptyOnly: true });
     };
+
     $("exportCsv").onclick = () => exportDrops("csv");
     $("exportJson").onclick = () => exportDrops("json");
     $("refresh").onclick = () => loadDashboard().catch((error) => showStatus(error.message, true));
     $("selectAll").onchange = (event) => {
       document.querySelectorAll(".drop-check").forEach((input) => { input.checked = event.target.checked; });
     };
+
     $("logout").onclick = async () => {
       try {
         await request("logout");
@@ -450,6 +1177,14 @@
         showStatus(error.message, true);
       }
     };
+
+    $("theme").onclick = () => {
+      const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+      document.documentElement.dataset.theme = next;
+      try { localStorage.setItem("labdrop-theme", next); } catch {}
+      updateThemeLabel();
+    };
+
     loadDashboard().catch((error) => showStatus(error.message, true));
   </script>
 </body>
